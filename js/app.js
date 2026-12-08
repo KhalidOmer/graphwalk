@@ -1,0 +1,310 @@
+/* Graphwalk app: home page (the course line), lesson player and review. Routes: #home, #lesson-1-1, #review. */
+{
+  const app = document.getElementById('app');
+  const S = GW.store;
+  const C = GW.course;
+  const allLessons = C.units.flatMap(u => (u.lessons || []).map(l => ({...l, unit: u})));
+  const written = l => !!GW.lessons[l.id];
+  // Optional lessons (optional: true in course.js) are on the map but are skipped by "Continue" and left out of the counts.
+  const core = l => !l.optional;
+  const nextLesson = () => allLessons.find(l => core(l) && written(l) && !S.isDone(l.id)) || null;
+  const logo = `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 24 L16 8 L26 22 Z" fill="none" stroke="var(--ahead)" stroke-width="3" stroke-linejoin="round"/><path d="M6 24 L16 8 L26 22" fill="none" stroke="var(--cobalt)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="24" r="4" fill="var(--cobalt)"/><circle cx="16" cy="8" r="4" fill="var(--cobalt)"/><circle cx="26" cy="22" r="4.2" fill="var(--vfill)" stroke="var(--cobalt)" stroke-width="2.4"/></svg>`;
+
+  function topBar() {
+    const m = S.get();
+    return `<header class="top"><a class="brand" href="#home">${logo}Graphwalk</a>
+      <span class="chip"><b>${m.xp}</b> points</span>
+      <span class="chip hide-s"><b>${S.streak()}</b>-day streak</span>
+      <a class="chip" href="#review">Review <b>${m.missed.length}</b></a></header>`;
+  }
+
+  /* ---------- home ---------- */
+  function home() {
+    document.title = 'Graphwalk';
+    const m = S.get();
+    const nxt = nextLesson();
+    const doneCount = allLessons.filter(l => core(l) && S.isDone(l.id)).length;
+    const writtenCount = allLessons.filter(l => core(l) && written(l)).length;
+    const here = nxt ? nxt.unit.n : null;
+
+    const stations = C.units.map(u => {
+      const ls = u.lessons || [], req = ls.filter(core);
+      const d = req.filter(l => S.isDone(l.id)).length;
+      // Colour the line only as far as the student has walked without gaps (optional lessons do not count).
+      let walked = 0; while (walked < req.length && S.isDone(req[walked].id)) walked++;
+      const fill = req.length ? Math.round(100 * walked / req.length) : 0;
+      const cls = ['st', u.n === here ? 'here' : '', req.length && d === req.length ? 'walked' : '', ls.some(written) ? '' : 'later'].join(' ');
+      const numbered = req.filter(l => l.sec);
+      const first = numbered.length ? numbered[0].sec : '', last = numbered.length ? numbered[numbered.length - 1].sec : '';
+      const secs = !numbered.length ? '' : first === last ? `, Section ${first}` : `, Sections ${first} to ${last}`;
+      const stops = ls.length ? `<ol class="stops">${ls.map(l => {
+        if (!written(l)) return `<li class="stop locked"><div><span>${l.sec ? l.sec + ' ' : ''}${GW.esc(l.title)}</span><span class="s">Not written yet</span></div></li>`;
+        const done = S.isDone(l.id);
+        const isNext = nxt && nxt.id === l.id;
+        const status = done ? (GW.lessons[l.id].selfStudy ? 'Done' : `Done, ${m.done[l.id].pts}&nbsp;pts`) : isNext ? 'Next stop' : 'Open';
+        return `<li class="stop ${done ? 'done' : ''} ${isNext ? 'here' : ''}${l.optional ? ' optional' : ''}"><a href="#lesson-${l.id}"><span class="t">${l.sec ? l.sec + ' ' : ''}${GW.esc(l.title)}${l.optional ? ' <span class="tag">Optional</span>' : ''}</span><span class="s">${status}</span></a></li>`;
+      }).join('')}</ol>` : '';
+      return `<li class="${cls}" style="--fill:${fill}%"><span class="ring" aria-hidden="true">${u.n}</span>
+        <div class="head"><h3>${GW.esc(u.title)}</h3><div class="ref">Chapter ${u.n}${secs}</div>
+        <p class="ref">${GW.esc(u.about)}</p></div>${stops}</li>`;
+    }).join('');
+
+    const nextCard = nxt
+      ? `<div class="next"><div class="lab">Next stop: ${nxt.sec ? 'Section ' + nxt.sec : 'end of Unit ' + nxt.unit.n}</div><h3>${GW.esc(nxt.title)}</h3>
+          <p>${GW.lessons[nxt.id].blurb ? GW.esc(GW.lessons[nxt.id].blurb) : `${GW.lessons[nxt.id].ideas.length} short ideas, then ${GW.lessons[nxt.id].exercises.length} exercises.`}</p>
+          <a class="btn" href="#lesson-${nxt.id}">${S.isDone(nxt.id) ? 'Go again' : doneCount ? 'Continue' : 'Start learning'}</a></div>`
+      : `<div class="next"><div class="lab">All caught up</div><h3>You have finished every lesson written so far.</h3><p>New lessons are added one unit at a time.</p></div>`;
+
+    const rev = m.missed.length
+      ? `<ul class="revlist">${m.missed.slice(0, 5).map(x => { const L = GW.lessons[x.l]; const e = L && L.exercises.find(y => y.id === x.e); return e ? `<li><span>${L.sec ? 'Section ' + L.sec : GW.esc(L.title)}: ${GW.esc(e.name || 'exercise')}</span></li>` : ''; }).join('')}</ul>
+         <p style="margin-top:10px"><a class="btn ghost" href="#review">Practice ${m.missed.length === 1 ? 'it' : 'them'} again</a></p>`
+      : `<p>Nothing to review. Exercises you miss are saved here so you can try them again later.</p>`;
+
+    app.innerHTML = topBar() + `
+      <main class="home">
+        <div class="intro"><h1>Graphwalk</h1>
+          <p>Interactive graph theory, one section at a time. Read a few short ideas, then work directly on the graphs: tap vertices, pick edges and build your own. Every answer is checked as you go.</p></div>
+        <aside class="side">
+          ${nextCard}
+          <div class="stats">
+            <div class="stat"><b>${doneCount}/${writtenCount}</b><span>lessons</span></div>
+            <div class="stat"><b>${m.xp}</b><span>points</span></div>
+            <div class="stat"><b>${S.streak()}</b><span>day streak</span></div>
+          </div>
+          <div class="box${m.missed.length ? '' : ' empty'}"><h3>Review</h3>${rev}</div>
+          <div class="box how"><h3>How it works</h3><ul>
+            <li>Each lesson follows one section of the book.</li>
+            <li>Wrong answers cost nothing: try again, or ask for a hint.</li>
+            <li>A first-try answer with no hints earns 10 points; any other correct answer earns 5.</li>
+          </ul></div>
+        </aside>
+        <ol class="line" aria-label="Course map">${stations}</ol>
+      </main>
+      <footer class="foot" id="about"><h3>About</h3>
+        <p><b>Graphwalk</b>: interactive lessons in graph theory. Created by Khalid Hassan.</p>
+        <p>The lessons follow the sections of Gary Chartrand and Ping Zhang, <i>A First Course in Graph Theory</i> (Dover, 2012), and are meant to be used alongside it. Graphwalk is not affiliated with or endorsed by the authors or the publisher. Inspired by <a href="https://learntoprove.org">learntoprove.org</a>.</p>
+        <p>The lessons and software were written with Claude, an AI model made by Anthropic, under the author's direction. The mathematics is being reviewed by the author. Corrections are welcome: <a href="https://github.com/KhalidOmer/graphwalk/issues">report a mistake on GitHub</a>.</p>
+        <p>Lessons: <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>. Code: MIT. Source: <a href="https://github.com/KhalidOmer/graphwalk">github.com/KhalidOmer/graphwalk</a>.</p>
+        <p>Your progress is saved in this browser only. <button type="button" class="btn link" id="reset">Reset my progress</button></p></footer>`;
+
+    const r = document.getElementById('reset');
+    r.addEventListener('click', () => {
+      if (r.dataset.armed) { S.reset(); home(); return; }
+      r.dataset.armed = '1';
+      r.textContent = 'Tap again to erase all progress';
+    });
+  }
+
+  /* ---------- lesson and review player ---------- */
+  function player(cfg) {
+    // cfg: {title, steps:[{kind:'idea',idea}|{kind:'ex',ex,lessonId}], onDone(stats)}
+    const steps = cfg.steps.concat([{kind: 'done'}]);
+    const nIdeas = steps.filter(s => s.kind === 'idea').length;
+    const nEx = steps.filter(s => s.kind === 'ex').length;
+    let i = 0, pts = 0, firstTry = 0;
+    const marks = [];
+
+    app.innerHTML = `<div class="lesson">
+      <div class="lbar"><a class="x" href="#home" aria-label="Leave the lesson">&times;</a><div class="prog" role="progressbar" aria-label="Lesson progress"><i></i></div><span class="chip"><b id="pts">0</b> pts</span></div>
+      <div class="scroller"><div class="stage" tabindex="-1"></div></div>
+      <div class="abar"><div class="fb" aria-live="polite"><div class="in"></div></div><div class="acts"></div></div>
+    </div>`;
+    const stage = app.querySelector('.stage');
+    const scroller = app.querySelector('.scroller');
+    const fb = app.querySelector('.fb');
+    const acts = app.querySelector('.acts');
+    const bar = app.querySelector('.prog i');
+
+    const btn = (label, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + cls; b.textContent = label; b.addEventListener('click', fn); return b; };
+    const feedback = (kind, title, body) => {
+      fb.className = 'fb show ' + kind;
+      fb.querySelector('.in').innerHTML = `<strong>${title}</strong>${body ? GW.md(body) : ''}`;
+    };
+    const hideFeedback = () => { fb.className = 'fb'; };
+
+    function go(n) {
+      i = n;
+      hideFeedback();
+      acts.innerHTML = '';
+      stage.innerHTML = '';
+      bar.style.width = Math.round(100 * i / (steps.length - 1)) + '%';
+      bar.parentElement.setAttribute('aria-valuenow', String(Math.round(100 * i / (steps.length - 1))));
+      const s = steps[i];
+      if (s.kind === 'idea') idea(s);
+      else if (s.kind === 'ex') exercise(s);
+      else finish();
+      scroller.scrollTop = 0;
+      stage.focus({preventScroll: true});
+    }
+
+    function idea(s) {
+      const k = steps.slice(0, i + 1).filter(x => x.kind === 'idea').length;
+      stage.innerHTML = `<span class="kind">Idea ${k} of ${nIdeas}</span><h2>${GW.mi(s.idea.title)}</h2><div class="prose">${GW.md(s.idea.body)}</div>`;
+      if (s.idea.figures) GW.figures(stage, s.idea.figures);
+      if (s.idea.after) stage.insertAdjacentHTML('beforeend', `<div class="prose">${GW.md(s.idea.after)}</div>`);
+      stage.insertAdjacentHTML('beforeend', `<div class="dots" aria-hidden="true">${Array.from({length: nIdeas}, (_, j) => `<i class="${j === k - 1 ? 'on' : ''}"></i>`).join('')}</div>`);
+      if (i > 0) acts.appendChild(btn('Back', 'ghost', () => go(i - 1)));
+      const firstEx = steps.findIndex(x => x.kind === 'ex');
+      if (k < nIdeas && firstEx > 0) acts.appendChild(btn('Skip to practice', 'link', () => go(firstEx)));
+      const sp = document.createElement('span'); sp.className = 'grow'; acts.appendChild(sp);
+      acts.appendChild(btn(k < nIdeas ? 'Next' : 'Start practice', 'primary', () => go(i + 1)));
+    }
+
+    function exercise(s) {
+      const ex = s.ex;
+      const T = GW.ex[ex.type];
+      const k = steps.slice(0, i + 1).filter(x => x.kind === 'ex').length;
+      let tries = 0, hints = 0, settled = false;
+      const kindLabel = ex.type === 'own' ? 'Try it on your own' : `${cfg.review ? 'Review' : 'Practice'} ${k} of ${nEx}`;
+      stage.innerHTML = `<span class="kind">${kindLabel}</span><div class="prose">${GW.md(ex.prompt)}</div>`;
+      const figGrid = ex.figures ? GW.figures(stage, ex.figures) : null;
+      const area = document.createElement('div');
+      stage.appendChild(area);
+      const hintBox = document.createElement('div');
+      hintBox.className = 'hints';
+      stage.appendChild(hintBox);
+
+      const hintBtn = btn('Hint', 'ghost', () => {
+        if (hints >= (ex.hints || []).length) return;
+        hintBox.insertAdjacentHTML('beforeend', `<div class="hint">${GW.md(ex.hints[hints])}</div>`);
+        hints++;
+        hintBtn.textContent = hints < ex.hints.length ? 'Another hint' : 'No more hints';
+        hintBtn.disabled = hints >= ex.hints.length;
+      });
+      if (!(ex.hints || []).length) hintBtn.hidden = true;
+      const sp = document.createElement('span'); sp.className = 'grow';
+      let onMain = () => check();
+      const checkLabel = ex.checkLabel || 'Check';
+      const main = btn(checkLabel, 'primary', () => onMain());
+      acts.append(hintBtn, sp, main);
+
+      let waiting = false;
+      const handle = T.render(area, ex, {figs: figGrid, onChange: () => { if (!settled && !waiting) main.disabled = !handle.ready(); }, submit: () => { if (!main.disabled) main.click(); }});
+      main.disabled = !handle.ready();
+
+      function settle(gained) {
+        settled = true;
+        handle.lock(true);
+        hintBtn.hidden = true;
+        pts += gained;
+        app.querySelector('#pts').textContent = pts;
+        acts.querySelectorAll('.link').forEach(x => x.remove());
+        main.textContent = 'Continue';
+        main.disabled = false;
+        onMain = () => go(i + 1);
+        setTimeout(() => main.focus(), 0);
+      }
+
+      function check() {
+        const r = T.check(ex, handle.answer());
+        if (r.self) {
+          // Self-assessed work: no points; "not yet" goes to the review list, anything else clears it.
+          marks.push(r.miss ? 'later' : 'clean');
+          if (r.miss) S.miss(s.lessonId, ex.id); else S.unmiss(s.lessonId, ex.id);
+          feedback('ok', r.title, r.msg);
+          settle(0);
+          return;
+        }
+        if (r.ok) {
+          const clean = tries === 0 && hints === 0;
+          if (clean) firstTry++;
+          marks.push(clean ? 'clean' : 'later');
+          if (cfg.review) S.unmiss(s.lessonId, ex.id);
+          const gained = cfg.review ? 5 : clean ? 10 : 5;
+          feedback('ok', clean ? 'Correct' : 'Correct, well done for sticking with it', ex.explain);
+          settle(gained);
+          return;
+        }
+        tries++;
+        if (tries === 1 && !cfg.review) S.miss(s.lessonId, ex.id);
+        feedback('no', 'Not quite', r.msg || 'Look again and try once more.');
+        handle.lock(true);
+        waiting = true;
+        main.textContent = 'Try again';
+        main.disabled = false;
+        onMain = () => {
+          hideFeedback();
+          handle.lock(false);
+          waiting = false;
+          main.textContent = checkLabel;
+          main.disabled = !handle.ready();
+          onMain = () => check();
+        };
+        if (tries >= 2 && !acts.querySelector('.link')) {
+          const show = btn('Show solution', 'link', () => {
+            handle.lock(false);
+            handle.reveal();
+            marks.push('shown');
+            feedback('ok', 'Solution', ex.explain);
+            settle(0);
+          });
+          acts.insertBefore(show, sp);
+        }
+      }
+    }
+
+    function finish() {
+      const best = nEx * (cfg.review ? 5 : 10);
+      cfg.onDone && cfg.onDone(pts);
+      if (cfg.selfStudy) {
+        stage.innerHTML = `<div class="done"><h2>${GW.esc(cfg.doneTitle || 'Done')}</h2>
+          <p class="ref" style="margin-top:10px">Your draft is saved in this browser, so you can come back and improve it.</p><div class="row"></div></div>`;
+        const row0 = stage.querySelector('.row');
+        const a0 = document.createElement('a'); a0.className = 'btn primary'; a0.href = '#home'; a0.textContent = 'Back to the course map';
+        row0.appendChild(a0);
+        bar.style.width = '100%';
+        return;
+      }
+      const trail = marks.map(k => `<i class="${k}"></i>`).join('<b></b>');
+      stage.innerHTML = `<div class="done"><div class="trail" aria-hidden="true">${trail}</div>
+        <p class="legend">Each stop is one exercise. Filled: first try with no hints. Open: solved after a retry or a hint. Dashed: solution shown.</p>
+        <div class="big">${pts}</div><p>points out of ${best}</p>
+        <h2>${GW.esc(cfg.doneTitle || 'Lesson complete')}</h2>
+        <p class="ref" style="margin-top:10px">${firstTry} of ${nEx} answered on the first try without hints.</p>
+        <div class="row"></div></div>`;
+      const row = stage.querySelector('.row');
+      const a = document.createElement('a'); a.className = 'btn ghost'; a.href = '#home'; a.textContent = 'Back to the course map';
+      row.appendChild(a);
+      if (!cfg.review && S.get().missed.length) { const v = document.createElement('a'); v.className = 'btn ghost'; v.href = '#review'; v.textContent = 'Practice the ones you missed'; row.appendChild(v); }
+      if (cfg.next) { const b = document.createElement('a'); b.className = 'btn primary'; b.href = '#lesson-' + cfg.next.id; b.textContent = 'Next: ' + (cfg.next.sec ? cfg.next.sec + ' ' : '') + cfg.next.title; row.appendChild(b); }
+      bar.style.width = '100%';
+    }
+
+    go(0);
+  }
+
+  function lesson(id) {
+    const L = GW.lessons[id];
+    if (!L) { location.hash = 'home'; return; }
+    document.title = 'Graphwalk ' + (L.sec || L.title);
+    const idx = allLessons.findIndex(l => l.id === id);
+    const after = allLessons.slice(idx + 1).find(l => core(l) && written(l));
+    player({
+      steps: L.ideas.map(idea => ({kind: 'idea', idea})).concat(L.exercises.map(ex => ({kind: 'ex', ex, lessonId: id}))),
+      onDone: pts => S.finish(id, pts),
+      next: after || null,
+      selfStudy: !!L.selfStudy,
+      doneTitle: L.doneTitle || `Section ${L.sec} complete`
+    });
+  }
+
+  function review() {
+    document.title = 'Graphwalk review';
+    const items = S.get().missed.map(x => { const L = GW.lessons[x.l]; const ex = L && L.exercises.find(e => e.id === x.e); return ex ? {kind: 'ex', ex, lessonId: x.l} : null; }).filter(Boolean).slice(0, 12);
+    if (!items.length) {
+      app.innerHTML = topBar() + `<main class="home" style="grid-template-columns:minmax(0,1fr)"><div class="intro"><h1>Review</h1><p>Nothing to review right now. Exercises you miss in a lesson are saved here.</p><p><a class="btn primary" href="#home">Back to the course map</a></p></div></main>`;
+      return;
+    }
+    player({steps: items, review: true, onDone: pts => S.addPoints(pts), doneTitle: 'Review finished'});
+  }
+
+  function route() {
+    const h = location.hash.replace(/^#/, '');
+    window.scrollTo(0, 0);
+    if (h.startsWith('lesson-')) lesson(h.slice(7));
+    else if (h === 'review') review();
+    else home();
+  }
+  window.addEventListener('hashchange', route);
+  route();
+}
