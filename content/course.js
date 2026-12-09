@@ -56,6 +56,7 @@ GW.course = {
       lessons: [
         {id: '7-1', sec: '7.1', title: 'Strong Digraphs'},
         {id: '7-2', sec: '7.2', title: 'Tournaments'},
+        {id: '7-3', sec: '7.3', title: 'Excursion: Decision-Making', optional: true},
         {id: '7-own', sec: '', title: 'Try it on your own'}
       ]},
     {n: 8, title: 'Matchings and Factorization', about: 'Pairing vertices along edges, and splitting a graph into simpler spanning pieces.',
