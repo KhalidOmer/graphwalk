@@ -38,6 +38,19 @@ window.GW = window.GW || {};
       if (text === undefined) return (mem.notes || {})[key] || '';
       mem.notes = mem.notes || {}; mem.notes[key] = text; save();
     },
-    reset() { mem = blank(); save(); }
+    reset() { mem = blank(); save(); },
+    // Progress file: export everything; import merges, keeping the better of the two for each lesson, so loading an older file loses nothing.
+    exportText: () => JSON.stringify(Object.assign({app: 'graphwalk'}, mem)),
+    importText(text) {
+      const d = JSON.parse(text);
+      if (!d || d.app !== 'graphwalk' || typeof d.done !== 'object' || !Array.isArray(d.missed) || !Array.isArray(d.days)) throw new Error('not a Graphwalk progress file');
+      for (const [id, r] of Object.entries(d.done)) { const pts = +(r && r.pts) || 0; if (!mem.done[id] || mem.done[id].pts < pts) mem.done[id] = {pts, date: String(r.date || '')}; }
+      d.missed.forEach(m => { if (m) this.miss(String(m.l), String(m.e)); });
+      mem.days = [...new Set(mem.days.concat(d.days.filter(s => /^\d{4}-\d\d-\d\d$/.test(s))))].sort();
+      mem.notes = Object.assign({}, Object.fromEntries(Object.entries(d.notes || {}).map(([k, v]) => [k, String(v)])), mem.notes);
+      mem.xp = Math.max(mem.xp, +d.xp || 0);
+      save();
+      return Object.keys(d.done).length;
+    }
   };
 }

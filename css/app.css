@@ -74,10 +74,31 @@ button{font:inherit;color:inherit}
 .next h3{font-size:24px;margin:4px 0 6px}
 .next p{opacity:.9;font-size:15px;margin-bottom:16px}
 .next .btn{background:var(--cobalt-ink);color:var(--cobalt);width:100%}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.stat{background:var(--card);border-radius:14px;padding:12px 14px}
-.stat b{display:block;font-family:var(--title);font-size:26px;line-height:1.1}
-.stat span{font-size:14px;color:var(--soft)}
+.progress p{margin:0 0 8px;font-size:16px;color:var(--soft)}
+.progress b{font-family:var(--title);font-size:24px;color:var(--ink)}
+.pbar{height:10px;border-radius:99px;background:var(--ahead);overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--cobalt);border-radius:99px}
+.only-s{display:none}
+/* the course graph at the top of the home page */
+.cg{position:relative;height:190px;margin-top:22px}
+.cg svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.cg .rail{stroke:var(--ahead);stroke-width:2.5}
+.cg .zig{stroke:var(--ahead);stroke-width:5;stroke-linecap:round}
+.cg .zig.on{stroke:var(--cobalt);stroke-width:7}
+.cg .u{cursor:pointer}
+.cg .u:focus{outline:none}
+.cg .b{fill:var(--vfill);stroke:var(--ahead);stroke-width:4}
+.cg .done .b{fill:var(--cobalt);stroke:var(--cobalt)}
+.cg .here .b,.cg .part .b{stroke:var(--cobalt)}
+.cg .later .b{stroke-dasharray:4 4}
+.cg .u:hover .b,.cg .u:focus-visible .b{stroke:var(--ink)}
+.cg .halo{fill:var(--sun)}
+.cg .u text{font:800 16px var(--title);text-anchor:middle;dominant-baseline:central;fill:var(--ink);pointer-events:none}
+.cg .done text{fill:var(--cobalt-ink)}
+.cg .later text{fill:var(--soft)}
+.cg .lab{font:700 15px var(--text);fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.cg-cap{font-size:14px!important;margin-top:4px!important}
+.st{scroll-margin-top:84px}
 .box{border:1px solid var(--rule);border-radius:14px;padding:16px 18px}
 .box h3{margin-bottom:8px}
 .box p,.box li{font-size:15px;color:var(--soft)}
@@ -99,7 +120,9 @@ button{font:inherit;color:inherit}
 .stops{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
 .stop{position:relative}
 .stop::before{content:"";position:absolute;left:-49px;top:17px;width:22px;height:22px;border-radius:50%;background:var(--vfill);border:5px solid var(--ahead);z-index:1}
-.stop.done::before{background:var(--cobalt);border-color:var(--cobalt)}
+.stop.done::before{background:var(--cobalt);border-color:var(--cobalt);content:"\2713";display:grid;place-items:center;color:var(--cobalt-ink);font:800 12px/1 var(--title)}
+.stop.done a{background:var(--cobalt-tint)}
+.stop.done .s{color:var(--cobalt);font-weight:700}
 .stop.here::before{border-color:var(--cobalt);box-shadow:0 0 0 5px var(--sun)}
 .stop a,.stop div{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:56px;padding:8px 14px;border-radius:12px;background:var(--card);color:var(--ink);text-decoration:none}
 .stop a:hover{outline:2px solid var(--cobalt)}
@@ -117,10 +140,12 @@ button{font:inherit;color:inherit}
 .lbar{display:flex;align-items:center;gap:14px;padding:10px max(4vw,16px);border-bottom:1px solid var(--rule)}
 .x{width:44px;height:44px;border-radius:10px;border:0;background:none;color:var(--soft);font-size:26px;line-height:1;cursor:pointer;text-decoration:none;display:grid;place-items:center}
 .x:hover{background:var(--card);color:var(--ink)}
-.prog{flex:1;height:12px;border-radius:99px;background:var(--card);overflow:hidden}
+.prog{flex:1;height:12px;border-radius:99px;background:var(--ahead);overflow:hidden}
 .prog i{display:block;height:100%;background:var(--cobalt);border-radius:99px;transition:width .3s}
 .scroller{overflow-y:auto}
-.stage{max-width:740px;margin:0 auto;padding:26px max(4vw,16px) 40px}
+/* lessons are 880px wide so graphs can be drawn large; reading text keeps a comfortable line length */
+.stage{max-width:880px;margin:0 auto;padding:26px max(4vw,16px) 40px}
+.stage .prose,.stage>h2{max-width:720px}
 .stage:focus{outline:none}
 .kind{display:inline-block;font-size:14px;font-weight:700;color:var(--cobalt);background:var(--cobalt-tint);border-radius:8px;padding:3px 10px;margin-bottom:12px}
 .stage h2{margin-bottom:14px}
@@ -133,7 +158,7 @@ button{font:inherit;color:inherit}
 .hints{display:grid;gap:8px;margin-top:16px}
 .hint{background:var(--card);border-left:4px solid var(--sun);border-radius:8px;padding:10px 14px;font-size:16px}
 .abar{border-top:1px solid var(--rule);background:var(--bg)}
-.fb{display:none;max-width:740px;margin:0 auto;padding:14px max(4vw,16px) 0}
+.fb{display:none;max-width:880px;margin:0 auto;padding:14px max(4vw,16px) 0}
 .fb.show{display:block}
 .fb .in{border-radius:14px;padding:14px 16px;font-size:16px}
 .fb.ok .in{background:var(--cobalt-tint)}
@@ -142,7 +167,12 @@ button{font:inherit;color:inherit}
 .fb.ok .in>strong{color:var(--cobalt)}
 .fb.no .in>strong{color:var(--red)}
 .fb p:last-child{margin-bottom:0}
-.acts{max-width:740px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:12px max(4vw,16px)}
+/* a wrong answer gives a short shake; a right one settles in */
+.fb.no.show .in{animation:shake .4s ease-out}
+.fb.ok.show .in{animation:settle .25s ease-out}
+@keyframes shake{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+@keyframes settle{from{transform:translateY(6px);opacity:.3}}
+.acts{max-width:880px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:12px max(4vw,16px)}
 .acts .grow{flex:1}
 
 /* figures */
@@ -194,6 +224,9 @@ svg .v.pend{stroke:var(--sun);stroke-width:6}
 svg .vl{fill:var(--ink);font-size:18px;text-anchor:middle;dominant-baseline:central;pointer-events:none}
 svg .vl.m{font-family:KaTeX_Math,serif;font-style:italic}
 svg .vl.n{font-family:KaTeX_Main,serif}
+svg.big .vl{font-size:21px}
+svg.big .vl.sm{font-size:15px}
+svg.big .vl.num{font-size:19px}
 svg .v.sel+.vl{fill:var(--cobalt-ink)}
 svg .v.c1{fill:light-dark(#2346d6,#7690ff);stroke:light-dark(#2346d6,#7690ff)}   /* exercise color 1 stays blue */
 svg .v.c1+.vl{fill:light-dark(#ffffff,#0b1030)}
@@ -292,6 +325,10 @@ svg .vh:focus-visible{stroke:var(--sun);stroke-width:4}
   body{font-size:16px}
   .prose{font-size:17px}
   .top .hide-s{display:none}
+  .only-s{display:inline}
+  .cg{height:150px;margin-top:16px}
+  .cg .u text{font-size:13px}
+  .cg .lab{font-size:14px}
   .st{padding-left:58px}
   .ring{width:42px;height:42px;left:4px;font-size:15px;border-width:6px}
   .st::before{left:21px;width:6px}
@@ -299,7 +336,7 @@ svg .vh:focus-visible{stroke:var(--sun);stroke-width:4}
   .stop .s{white-space:normal;text-align:right;min-width:3.6em}
   .acts .btn.primary{flex:1}
 }
-@media (prefers-reduced-motion:reduce){.prog i{transition:none}}
+@media (prefers-reduced-motion:reduce){.prog i{transition:none}.fb .in{animation:none!important}}
 
 /* drag mode: crossing edges and touching vertices in red */
 svg .e.x{stroke:var(--red);stroke-width:4}
