@@ -10,20 +10,20 @@
 
 :root{
   color-scheme:light dark;
-  --bg:light-dark(#ffffff,#0e1117);
-  --ink:light-dark(#121212,#e9ebf1);
-  --soft:light-dark(#545b6b,#a5acbc);
-  --card:light-dark(#f4f5f8,#171c26);
-  --rule:light-dark(#dfe2ea,#2a3140);
+  --bg:light-dark(#ffffff,#13100d);
+  --ink:light-dark(#121212,#efe9e2);
+  --soft:light-dark(#5e5348,#b5aa9d);
+  --card:light-dark(#f6f2ed,#1f1a15);
+  --rule:light-dark(#e7ded4,#362d24);
   --cobalt:light-dark(#7b4a24,#d6a273);
   --cobalt-ink:light-dark(#ffffff,#22150b);
   --cobalt-tint:light-dark(#f4ebe2,#33251a);
   --red:light-dark(#d93a1f,#ff7a5c);
   --red-tint:light-dark(#fdeae5,#3a1d17);
   --sun:light-dark(#ffc400,#ffd23f);
-  --ahead:light-dark(#cdd2de,#323a4c);
-  --edge:light-dark(#121212,#d5d9e3);
-  --vfill:light-dark(#ffffff,#0e1117);
+  --ahead:light-dark(#dacfc2,#41362b);
+  --edge:light-dark(#121212,#e3dbd1);
+  --vfill:light-dark(#ffffff,#13100d);
   --title:"Overpass",system-ui,sans-serif;
   --text:"Atkinson Hyperlegible",system-ui,sans-serif;
 }
@@ -193,21 +193,21 @@ svg .e.add{stroke:var(--cobalt);stroke-width:4}
 svg .eh{stroke:transparent;stroke-width:26;cursor:pointer;fill:none}
 svg .v{fill:var(--vfill);stroke:var(--edge);stroke-width:2.4}
 svg .v.sel{fill:var(--cobalt);stroke:var(--cobalt)}
-svg .v.k0{fill:light-dark(#dfe6ff,#26306a)}
-svg .v.k1{fill:light-dark(#fff0b3,#5a4a10)}
-svg .v.k2{fill:light-dark(#d6f2e2,#1d4a32)}
-svg .v.k3{fill:light-dark(#fde0d8,#5c2a22)}
-svg .v.k4{fill:light-dark(#ebe2ff,#3a2c66)}
+svg .v.k0{fill:light-dark(#dfe5f2,#27324a)}
+svg .v.k1{fill:light-dark(#f8e9c2,#4b3c15)}
+svg .v.k2{fill:light-dark(#e1e9d1,#2f3d1f)}
+svg .v.k3{fill:light-dark(#f6dcd8,#4b2628)}
+svg .v.k4{fill:light-dark(#ecdff1,#3c2a46)}
 svg .v.gone{opacity:.28;stroke-dasharray:4 3}
 svg .v.gone+.vl{opacity:.35}
 svg .e.un{stroke-dasharray:7 6;opacity:.7}
 svg .e.gone{opacity:.2;stroke-dasharray:6 5}
-svg .e.p1{stroke:light-dark(#178a50,#4fd08a);stroke-width:5}
-svg .e.p2{stroke:light-dark(#c47f00,#ffc400);stroke-width:5}
-svg .e.p3{stroke:light-dark(#7344d6,#b49bff);stroke-width:5}
-svg .e.p4{stroke:light-dark(#0e8285,#5fd3d5);stroke-width:5}
-svg .e.p5{stroke:light-dark(#c2185b,#ff7aa8);stroke-width:5}
-svg .e.p6{stroke:light-dark(#8d5a2b,#d9a066);stroke-width:5}
+svg .e.p1{stroke:light-dark(#4f7d2b,#b3d67c);stroke-width:5}
+svg .e.p2{stroke:light-dark(#c08412,#ecbf4f);stroke-width:5}
+svg .e.p3{stroke:light-dark(#7c4392,#e2bdf0);stroke-width:5}
+svg .e.p4{stroke:light-dark(#1d6e78,#6cc0c7);stroke-width:5}
+svg .e.p5{stroke:light-dark(#b23a4c,#f2909c);stroke-width:5}
+svg .e.p6{stroke:light-dark(#c08a4a,#c58a50);stroke-width:5}
 /* paint mode and spec.patterns: each color class also has its own dash pattern */
 svg.pat .e.p2{stroke-dasharray:.1 9}
 svg.pat .e.p3{stroke-dasharray:14 8}
@@ -217,7 +217,7 @@ svg.pat .e.p6{stroke-dasharray:22 5 .1 5 .1 5}
 .swl{display:inline-block;vertical-align:middle;margin:0 4px 2px 0;overflow:visible}
 .paintlist{display:inline-flex;flex-wrap:wrap;gap:4px 12px;margin-left:4px}
 .sw{display:inline-block;width:14px;height:5px;border-radius:3px;margin:0 6px 2px 0;vertical-align:middle;background:var(--cobalt)}
-.sw.p1{background:light-dark(#178a50,#4fd08a)}.sw.p2{background:light-dark(#c47f00,#ffc400)}.sw.p3{background:light-dark(#7344d6,#b49bff)}.sw.p4{background:light-dark(#0e8285,#5fd3d5)}
+.sw.p1{background:light-dark(#4f7d2b,#b3d67c)}.sw.p2{background:light-dark(#c08412,#ecbf4f)}.sw.p3{background:light-dark(#7c4392,#e2bdf0)}.sw.p4{background:light-dark(#1d6e78,#6cc0c7)}
 .pathlist{display:flex;flex-direction:column;gap:2px}
 svg .v.dot{fill:var(--edge);stroke:var(--edge);stroke-width:1}
 svg .v.pend{stroke:var(--sun);stroke-width:6}
@@ -228,16 +228,17 @@ svg.big .vl{font-size:21px}
 svg.big .vl.sm{font-size:15px}
 svg.big .vl.num{font-size:19px}
 svg .v.sel+.vl{fill:var(--cobalt-ink)}
-svg .v.c1{fill:light-dark(#2346d6,#7690ff);stroke:light-dark(#2346d6,#7690ff)}   /* exercise color 1 stays blue */
-svg .v.c1+.vl{fill:light-dark(#ffffff,#0b1030)}
-svg .v.c2{fill:var(--sun);stroke:light-dark(#9a7400,var(--sun))}
-svg .v.c2+.vl{fill:#14161c}
-svg .v.c3{fill:light-dark(#178a50,#4fd08a);stroke:light-dark(#0f6a3c,#4fd08a)}
-svg .v.c4{fill:light-dark(#7344d6,#b49bff);stroke:light-dark(#5a31b0,#b49bff)}
-svg .v.c5{fill:light-dark(#0e8285,#5fd3d5);stroke:light-dark(#0a6567,#5fd3d5)}
-svg .v.c6{fill:light-dark(#c2185b,#ff7aa8);stroke:light-dark(#9a1248,#ff7aa8)}
-svg .v.c7{fill:light-dark(#8d5a2b,#d9a066);stroke:light-dark(#6e4520,#d9a066)}
-svg .v.c3+.vl,svg .v.c4+.vl,svg .v.c5+.vl,svg .v.c6+.vl,svg .v.c7+.vl{fill:light-dark(#ffffff,#0e1117)}
+svg .v.c1{fill:light-dark(#2f55a4,#7d9be2);stroke:light-dark(#2f55a4,#7d9be2)}   /* exercise color 1 is blue */
+svg .v.c1+.vl{fill:light-dark(#ffffff,#13100d)}
+svg .v.c2{fill:light-dark(#e3a919,#ecbf4f);stroke:light-dark(#946a00,#ecbf4f)}
+svg .v.c2+.vl{fill:#1a140e}
+svg .v.c3{fill:light-dark(#4f7d2b,#b3d67c);stroke:light-dark(#3c6220,#b3d67c)}
+svg .v.c4{fill:light-dark(#7c4392,#e2bdf0);stroke:light-dark(#622f76,#e2bdf0)}
+svg .v.c5{fill:light-dark(#1d6e78,#6cc0c7);stroke:light-dark(#135760,#6cc0c7)}
+svg .v.c6{fill:light-dark(#b23a4c,#f2909c);stroke:light-dark(#8e2b3a,#f2909c)}
+svg .v.c7{fill:light-dark(#c08a4a,#c58a50);stroke:light-dark(#96632f,#c58a50)}
+svg .v.c3+.vl,svg .v.c4+.vl,svg .v.c5+.vl,svg .v.c6+.vl{fill:light-dark(#ffffff,#13100d)}
+svg .v.c7+.vl{fill:#1a140e}
 /* a selected vertex that also has a color keeps its color and gets a heavy ring */
 svg .v.sel.c1,svg .v.sel.c2,svg .v.sel.c3,svg .v.sel.c4,svg .v.sel.c5,svg .v.sel.c6,svg .v.sel.c7{stroke:var(--ink);stroke-width:5}
 svg .cn{pointer-events:none}
@@ -260,7 +261,7 @@ svg .vl .sb{font-family:KaTeX_Main,serif;font-style:normal;font-size:13px}
 .numpad .tile:disabled{opacity:.3;cursor:default;box-shadow:none}
 .numpad .tile.clr{font-size:15px;font-weight:600}
 svg .dg circle{fill:var(--sun);stroke:var(--vfill);stroke-width:2}
-svg .dg text{fill:#14161c;font:700 13px var(--title);text-anchor:middle;dominant-baseline:central}
+svg .dg text{fill:#1a140e;font:700 13px var(--title);text-anchor:middle;dominant-baseline:central}
 svg .vh:focus{outline:none}
 svg .vh:focus-visible{stroke:var(--sun);stroke-width:4}
 
@@ -355,10 +356,10 @@ svg .vl.sm{font-size:13px}
 .seg[hidden]{display:none}
 
 /* red-blue colorings (Ramsey numbers): red dashed, blue solid */
-svg.rb .e.p1{stroke:light-dark(#d0342c,#ff7b72);stroke-width:4.5;stroke-dasharray:10 6}
-svg.rb .e.p2{stroke:light-dark(#1f5fd6,#7aa7ff);stroke-width:4.5;stroke-dasharray:none}
-svg.pickred .e{stroke:light-dark(#1f5fd6,#7aa7ff);stroke-width:2.4;opacity:.75}
-svg.pickred .e.sel{stroke:light-dark(#d0342c,#ff7b72);stroke-width:4.5;stroke-dasharray:10 6;opacity:1}
+svg.rb .e.p1{stroke:light-dark(#c23b2a,#ff8a72);stroke-width:4.5;stroke-dasharray:10 6}
+svg.rb .e.p2{stroke:light-dark(#2f55a4,#7d9be2);stroke-width:4.5;stroke-dasharray:none}
+svg.pickred .e{stroke:light-dark(#2f55a4,#7d9be2);stroke-width:2.4;opacity:.75}
+svg.pickred .e.sel{stroke:light-dark(#c23b2a,#ff8a72);stroke-width:4.5;stroke-dasharray:10 6;opacity:1}
 
 /* locating sets: the code of every vertex; shared codes in red, vertices of W in blue */
 .codes{display:flex;flex-wrap:wrap;gap:6px 8px;margin-top:10px;font-size:15px}
@@ -373,10 +374,10 @@ svg .v.dom{fill:var(--cobalt-tint)}
 /* chessboard for queens */
 .boardwrap{max-width:420px;margin:12px auto 10px}
 .board{display:grid;border:2px solid var(--edge);border-radius:6px;overflow:hidden;aspect-ratio:1}
-.board .sq{position:relative;border:0;padding:0;margin:0;aspect-ratio:1;background:light-dark(#f3efe6,#2b2f38);display:grid;place-items:center;color:var(--ink);font:inherit}
-.board .sq.dk{background:light-dark(#d9cfbd,#1f232b)}
+.board .sq{position:relative;border:0;padding:0;margin:0;aspect-ratio:1;background:light-dark(#f3ece1,#2e2720);display:grid;place-items:center;color:var(--ink);font:inherit}
+.board .sq.dk{background:light-dark(#d9cbb5,#221c16)}
 .board button.sq{cursor:pointer}
-.board .sq.cov::after{content:"";position:absolute;inset:0;background:light-dark(rgba(31,95,214,.22),rgba(122,167,255,.25))}
+.board .sq.cov::after{content:"";position:absolute;inset:0;background:light-dark(rgba(47,85,164,.2),rgba(143,168,224,.25))}
 .board .sq.open{box-shadow:inset 0 0 0 2px var(--red)}
 .board .sq svg{width:78%;height:78%;fill:var(--cobalt);position:relative;z-index:1}
 .board .sq.q{background:var(--cobalt-tint)}
@@ -392,9 +393,9 @@ svg .v.dom{fill:var(--cobalt-tint)}
 .figs.small .net{grid-template-columns:repeat(4,30px);grid-template-rows:repeat(3,30px);gap:2px}
 .figs.small .net .face{font-size:13px;border-radius:5px}
 .net .face{display:grid;place-items:center;border-radius:6px;font:700 15px var(--title);border:2px solid rgba(0,0,0,.25)}
-.net .cR{background:#d0342c;color:#fff}
-.net .cG{background:#178a50;color:#fff}
-.net .cB{background:#1f5fd6;color:#fff}
-.net .cW{background:#fff;color:#14161c;border-color:#8a8f99}
+.net .cR{background:#c23b2a;color:#fff}
+.net .cG{background:#4f7d2b;color:#fff}
+.net .cB{background:#2f55a4;color:#fff}
+.net .cW{background:#fff;color:#1a140e;border-color:#9a8d7f}
 svg .wt.el rect{fill:var(--card);stroke:var(--soft);stroke-width:1}
 svg .wt.el text{font-size:11.5px}
