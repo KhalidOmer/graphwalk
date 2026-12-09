@@ -12,6 +12,17 @@
   const nextLesson = () => allLessons.find(l => core(l) && written(l) && !S.isDone(l.id)) || null;
   const logo = `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 24 L16 8 L26 22 Z" fill="none" stroke="var(--ahead)" stroke-width="3" stroke-linejoin="round"/><path d="M6 24 L16 8 L26 22" fill="none" stroke="var(--cobalt)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="24" r="4" fill="var(--cobalt)"/><circle cx="16" cy="8" r="4" fill="var(--cobalt)"/><circle cx="26" cy="22" r="4.2" fill="var(--vfill)" stroke="var(--cobalt)" stroke-width="2.4"/></svg>`;
 
+  // Each unit's state for the course graph: done, here (next stop), part (started), open or later (not written),
+  // with f, the share of its lessons finished and d and t, the counts.
+  function unitStates() {
+    const nxt = nextLesson(), here = nxt ? nxt.unit.n : null;
+    return C.units.map(u => {
+      const ls = u.lessons || [], req = ls.filter(core);
+      const d = req.filter(l => S.isDone(l.id)).length;
+      return {s: req.length && d === req.length ? 'done' : u.n === here ? 'here' : d ? 'part' : ls.some(written) ? 'open' : 'later', f: req.length ? d / req.length : 0, d, t: req.length};
+    });
+  }
+
   function topBar() {
     const m = S.get();
     return `<header class="top"><a class="brand" href="#home">${logo}Graphwalk</a>
@@ -29,13 +40,7 @@
     const writtenCount = allLessons.filter(l => core(l) && written(l)).length;
     const here = nxt ? nxt.unit.n : null;
 
-    // Each unit's state for the course graph at the top: done, here (next stop), part (started), open or later (not written),
-    // and f, the share of its lessons finished.
-    const unitState = C.units.map(u => {
-      const ls = u.lessons || [], req = ls.filter(core);
-      const d = req.filter(l => S.isDone(l.id)).length;
-      return {s: req.length && d === req.length ? 'done' : u.n === here ? 'here' : d ? 'part' : ls.some(written) ? 'open' : 'later', f: req.length ? d / req.length : 0};
-    });
+    const unitState = unitStates();
 
     // The headline speaks to the student: what Graphwalk is on a first visit, then where they are.
     const fresh = !doneCount && !m.xp;
@@ -97,17 +102,24 @@
         </aside>
         <ol class="line" aria-label="Course map">${stations}</ol>
       </main>
-      <footer class="foot" id="about"><h3>About</h3>
-        <p><b>Graphwalk</b>: interactive lessons in graph theory. Created by Khalid Hassan.</p>
-        <p>The lessons follow the sections of Gary Chartrand and Ping Zhang, <i>A First Course in Graph Theory</i> (Dover, 2012), and are meant to be used alongside it. Graphwalk is not affiliated with or endorsed by the authors or the publisher. Inspired by <a href="https://learntoprove.org">learntoprove.org</a>.</p>
-        <p>The lessons and software were written with Claude, an AI model made by Anthropic, under the author's direction. The mathematics is being reviewed by the author. Corrections are welcome: <a href="https://github.com/KhalidOmer/graphwalk/issues">report a mistake on GitHub</a>.</p>
-        <p>Lessons: <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>. Code: MIT. Source: <a href="https://github.com/KhalidOmer/graphwalk">github.com/KhalidOmer/graphwalk</a>.</p>
-        <p>Your progress is saved in this browser only. To take it to another browser or keep a copy, save it to a file.
-          <button type="button" class="btn link" id="export">Save progress to a file</button>
-          <button type="button" class="btn link" id="import">Load progress from a file</button>
-          <button type="button" class="btn link" id="reset">Reset my progress</button>
-          <input type="file" id="importfile" accept=".json,application/json" hidden></p>
-        <p class="ref" id="ionote" role="status"></p></footer>`;
+      <footer class="foot" id="about">
+        <section><h3>About Graphwalk</h3>
+          <p>Interactive lessons in graph theory, created by Khalid Hassan. They follow the sections of Gary Chartrand and Ping Zhang, <i>A First Course in Graph Theory</i> (Dover, 2012), and are meant to be used alongside it. Not affiliated with or endorsed by the authors or the publisher. Inspired by <a href="https://learntoprove.org">learntoprove.org</a>.</p>
+          <p>Written with Claude, an AI model made by Anthropic, under the author's direction; the mathematics is being reviewed by the author.</p></section>
+        <section><h3>Your progress</h3>
+          <p>Saved in this browser only. To take it to another browser or keep a copy, save it to a file.</p>
+          <div class="acts-list">
+            <button type="button" class="btn link" id="export">Save progress to a file</button>
+            <button type="button" class="btn link" id="import">Load progress from a file</button>
+            <button type="button" class="btn link" id="reset">Reset my progress</button>
+          </div>
+          <input type="file" id="importfile" accept=".json,application/json" hidden>
+          <p class="ref" id="ionote" role="status"></p></section>
+        <section><h3>Source and license</h3>
+          <p>Found a mistake? <a href="https://github.com/KhalidOmer/graphwalk/issues">Report it on GitHub</a>.</p>
+          <p>Lessons: <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>. Code: MIT.</p>
+          <p>Source: <a href="https://github.com/KhalidOmer/graphwalk">github.com/KhalidOmer/graphwalk</a></p></section>
+      </footer>`;
 
     courseGraph(app.querySelector('.cg'), unitState);
 
@@ -144,8 +156,10 @@
   /* The course drawn as a graph, a strip of triangles like the logo: unit i is joined to units i+1 and i+2.
      The zigzag i to i+1 is the route; the part already walked is brown. Each unit's ring fills as its lessons are
      finished, and the next stop has a yellow halo. On a phone the strip folds into two rows (units 1-7, then 8-13). */
+  // opts.still: a picture only (no links to the units); opts.grow {i, from}: unit i's ring fills from the share `from`
+  // (the finish screen); opts.label: the text by the next stop.
   let cgObserver = null;
-  function courseGraph(box, state) {
+  function courseGraph(box, state, opts = {}) {
     if (cgObserver) cgObserver.disconnect();
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     box.appendChild(svg);
@@ -173,22 +187,28 @@
       C.units.forEach((u, i) => {
         const [x, y] = P(i), {s, f} = state[i], c = 2 * Math.PI * r;
         const part = s !== 'done' && f > 0 ? `, ${Math.round(100 * f)}% of its lessons finished` : '';
-        out += `<g class="u ${s}" data-n="${u.n}" tabindex="0" role="link" aria-label="Unit ${u.n}, ${GW.esc(u.title)}, ${word[s]}${part}"><title>${GW.esc(u.title)}</title>
+        const grow = opts.grow && opts.grow.i === i;
+        const link = opts.still ? 'aria-hidden="true"' : `tabindex="0" role="link" aria-label="Unit ${u.n}, ${GW.esc(u.title)}, ${word[s]}${part}"`;
+        out += `<g class="u ${s}${grow && s === 'done' ? ' pop' : ''}" data-n="${u.n}" ${link}><title>${GW.esc(u.title)}</title>
           ${s === 'here' ? `<circle class="halo" cx="${x}" cy="${y}" r="${r + 8}"/>` : ''}<circle class="b" cx="${x}" cy="${y}" r="${r}"/>
-          ${part ? `<circle class="arc" cx="${x}" cy="${y}" r="${r}" stroke-dasharray="${(f * c).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 ${x} ${y})"/>` : ''}
+          ${part ? `<circle class="arc${grow ? ' grow' : ''}" cx="${x}" cy="${y}" r="${r}" stroke-dasharray="${(f * c).toFixed(1)} ${c.toFixed(1)}"${grow ? ` style="--from:${(opts.grow.from * c).toFixed(1)}px"` : ''} transform="rotate(-90 ${x} ${y})"/>` : ''}
           <text x="${x}" y="${y + 1}">${u.n}</text></g>`;
       });
       const h = state.findIndex(u => u.s === 'here');
       if (h >= 0) {
         const [x, y] = P(h), below = (h - strip(h) * k) % 2, anchor = x < W * 0.15 ? 'start' : x > W * 0.85 ? 'end' : 'middle';
-        out += `<text class="lab" text-anchor="${anchor}" x="${anchor === 'start' ? x - r : anchor === 'end' ? x + r : x}" y="${below ? y + r + 26 : y - r - 16}">You are here</text>`;
+        out += `<text class="lab" text-anchor="${anchor}" x="${anchor === 'start' ? x - r : anchor === 'end' ? x + r : x}" y="${below ? y + r + 26 : y - r - 16}">${GW.esc(opts.label || 'You are here')}</text>`;
       }
       svg.innerHTML = out;
     };
     const jump = g => { const li = document.getElementById('unit-' + g.dataset.n); if (li) li.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); };
-    svg.addEventListener('click', e => { const g = e.target.closest('.u'); if (g) jump(g); });
-    svg.addEventListener('keydown', e => { const g = e.target.closest('.u'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); jump(g); } });
-    cgObserver = new ResizeObserver(draw);
+    if (!opts.still) {
+      svg.addEventListener('click', e => { const g = e.target.closest('.u'); if (g) jump(g); });
+      svg.addEventListener('keydown', e => { const g = e.target.closest('.u'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); jump(g); } });
+    }
+    // Redraw only when the width changes (drawing sets the height), so the finish screen's animation plays once.
+    let lastW = 0;
+    cgObserver = new ResizeObserver(() => { if (box.clientWidth !== lastW) { lastW = box.clientWidth; draw(); } });
     cgObserver.observe(box);
   }
 
@@ -202,7 +222,7 @@
     const marks = [];
 
     app.innerHTML = `<div class="lesson">
-      <div class="lbar"><a class="x" href="#home" aria-label="Leave the lesson">&times;</a><div class="prog" role="progressbar" aria-label="Lesson progress"><i></i></div><span class="chip"><b id="pts">0</b> pts</span></div>
+      <div class="lbar"><a class="x" href="#home" aria-label="Leave the lesson">&times;</a><div class="prog" role="progressbar" aria-label="Lesson progress"><i></i></div><span class="step"></span><span class="chip"><b id="pts">0</b> pts</span></div>
       <div class="scroller"><div class="stage" tabindex="-1"></div></div>
       <div class="abar"><div class="fb" aria-live="polite"><div class="in"></div></div><div class="acts"></div></div>
     </div>`;
@@ -211,6 +231,7 @@
     const fb = app.querySelector('.fb');
     const acts = app.querySelector('.acts');
     const bar = app.querySelector('.prog i');
+    const stepEl = app.querySelector('.lbar .step');   // "Idea 2 of 4", "Practice 3 of 7": where the student is in the lesson
 
     const btn = (label, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + cls; b.textContent = label; b.addEventListener('click', fn); return b; };
     const feedback = (kind, title, body) => {
@@ -236,7 +257,8 @@
 
     function idea(s) {
       const k = steps.slice(0, i + 1).filter(x => x.kind === 'idea').length;
-      stage.innerHTML = `<span class="kind">Idea ${k} of ${nIdeas}</span><h2>${GW.mi(s.idea.title)}</h2><div class="prose">${GW.md(s.idea.body)}</div>`;
+      stepEl.textContent = `Idea ${k} of ${nIdeas}`;
+      stage.innerHTML = `<h2>${GW.mi(s.idea.title)}</h2><div class="prose">${GW.md(s.idea.body)}</div>`;
       if (s.idea.figures) GW.figures(stage, s.idea.figures);
       if (s.idea.after) stage.insertAdjacentHTML('beforeend', `<div class="prose">${GW.md(s.idea.after)}</div>`);
       stage.insertAdjacentHTML('beforeend', `<div class="dots" aria-hidden="true">${Array.from({length: nIdeas}, (_, j) => `<i class="${j === k - 1 ? 'on' : ''}"></i>`).join('')}</div>`);
@@ -253,7 +275,8 @@
       const k = steps.slice(0, i + 1).filter(x => x.kind === 'ex').length;
       let tries = 0, hints = 0, settled = false;
       const kindLabel = ex.type === 'own' ? 'Try it on your own' : `${cfg.review ? 'Review' : 'Practice'} ${k} of ${nEx}`;
-      stage.innerHTML = `<span class="kind">${kindLabel}</span><div class="prose">${GW.md(ex.prompt)}</div>`;
+      stepEl.textContent = ex.type === 'own' ? 'On your own' : kindLabel;
+      stage.innerHTML = `${ex.type === 'own' ? `<span class="kind">${kindLabel}</span>` : ''}<div class="prose">${GW.md(ex.prompt)}</div>`;
       const figGrid = ex.figures ? GW.figures(stage, ex.figures) : null;
       const area = document.createElement('div');
       stage.appendChild(area);
@@ -341,6 +364,7 @@
     }
 
     function finish() {
+      stepEl.textContent = '';
       const best = nEx * (cfg.review ? 5 : 10);
       cfg.onDone && cfg.onDone(pts);
       if (cfg.selfStudy) {
@@ -353,12 +377,18 @@
         return;
       }
       const trail = marks.map(k => `<i class="${k}"></i>`).join('<b></b>');
-      stage.innerHTML = `<div class="done"><div class="trail" aria-hidden="true">${trail}</div>
-        <p class="legend">Each stop is one exercise. Filled: first try with no hints. Open: solved after a retry or a hint. Dashed: solution shown.</p>
-        <div class="big">${pts}</div><p>points out of ${best}</p>
+      // After a lesson, the course graph shows this lesson's step: its unit's ring fills from where it was.
+      const g = cfg.graph ? cfg.graph() : null;
+      const where = g ? (() => { const u = C.units[g.grow.i], st = g.state[g.grow.i];
+        return st.s === 'done' ? `Unit ${u.n}, ${GW.esc(u.title)}, is finished.` : `Unit ${u.n}, ${GW.esc(u.title)}: ${st.d} of ${st.t} lessons finished.`; })() : '';
+      stage.innerHTML = `<div class="done">
         <h2>${GW.esc(cfg.doneTitle || 'Lesson complete')}</h2>
-        <p class="ref" style="margin-top:10px">${firstTry} of ${nEx} answered on the first try without hints.</p>
+        <p class="score"><b>${pts}</b> of ${best} points. ${firstTry} of ${nEx} answered on the first try without hints.</p>
+        ${g ? `<div class="cg fin"></div><p class="ref">${where}</p>` : ''}
+        <div class="trail" aria-hidden="true">${trail}</div>
+        <p class="legend">Each stop is one exercise. Filled: first try with no hints. Open: solved after a retry or a hint. Dashed: solution shown.</p>
         <div class="row"></div></div>`;
+      if (g) courseGraph(stage.querySelector('.cg'), g.state, {still: true, grow: g.grow, label: 'Next'});
       const row = stage.querySelector('.row');
       const a = document.createElement('a'); a.className = 'btn ghost'; a.href = '#home'; a.textContent = 'Back to the course map';
       row.appendChild(a);
@@ -376,9 +406,12 @@
     document.title = 'Graphwalk ' + (L.sec || L.title);
     const idx = allLessons.findIndex(l => l.id === id);
     const after = allLessons.slice(idx + 1).find(l => core(l) && written(l));
+    const ui = idx >= 0 ? C.units.indexOf(allLessons[idx].unit) : -1;
+    let from = 0;
     player({
       steps: L.ideas.map(idea => ({kind: 'idea', idea})).concat(L.exercises.map(ex => ({kind: 'ex', ex, lessonId: id}))),
-      onDone: pts => S.finish(id, pts),
+      onDone: pts => { if (ui >= 0) from = unitStates()[ui].f; S.finish(id, pts); },
+      graph: ui >= 0 ? () => ({state: unitStates(), grow: {i: ui, from}}) : null,
       next: after || null,
       selfStudy: !!L.selfStudy,
       doneTitle: L.doneTitle || `Section ${L.sec} complete`
