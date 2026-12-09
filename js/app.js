@@ -2,6 +2,8 @@
 {
   const app = document.getElementById('app');
   const S = GW.store;
+  // Inside Claude, saving a file goes through the page's "downloads" capability; elsewhere this is null.
+  const downloads = window.claude && window.claude.use ? window.claude.use('downloads').catch(() => null) : Promise.resolve(null);
   const C = GW.course;
   const allLessons = C.units.flatMap(u => (u.lessons || []).map(l => ({...l, unit: u})));
   const written = l => !!GW.lessons[l.id];
@@ -85,7 +87,33 @@
         <p>The lessons follow the sections of Gary Chartrand and Ping Zhang, <i>A First Course in Graph Theory</i> (Dover, 2012), and are meant to be used alongside it. Graphwalk is not affiliated with or endorsed by the authors or the publisher. Inspired by <a href="https://learntoprove.org">learntoprove.org</a>.</p>
         <p>The lessons and software were written with Claude, an AI model made by Anthropic, under the author's direction. The mathematics is being reviewed by the author. Corrections are welcome: <a href="https://github.com/KhalidOmer/graphwalk/issues">report a mistake on GitHub</a>.</p>
         <p>Lessons: <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>. Code: MIT. Source: <a href="https://github.com/KhalidOmer/graphwalk">github.com/KhalidOmer/graphwalk</a>.</p>
-        <p>Your progress is saved in this browser only. <button type="button" class="btn link" id="reset">Reset my progress</button></p></footer>`;
+        <p>Your progress is saved in this browser only. To take it to another browser or keep a copy, save it to a file.
+          <button type="button" class="btn link" id="export">Save progress to a file</button>
+          <button type="button" class="btn link" id="import">Load progress from a file</button>
+          <button type="button" class="btn link" id="reset">Reset my progress</button>
+          <input type="file" id="importfile" accept=".json,application/json" hidden></p>
+        <p class="ref" id="ionote" role="status"></p></footer>`;
+
+    const note = msg => { document.getElementById('ionote').textContent = msg; };
+    document.getElementById('export').addEventListener('click', async () => {
+      const filename = `graphwalk-progress-${new Date().toISOString().slice(0, 10)}.json`, data = S.exportText();
+      const dl = await downloads;
+      if (!dl) {   // outside Claude (for example GitHub Pages): an ordinary browser download
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([data], {type: 'application/json'}));
+        a.download = filename; a.click(); URL.revokeObjectURL(a.href);
+        return note('Progress saved to ' + filename + '.');
+      }
+      try { await dl.save({filename, data}); note('Progress saved to ' + filename + '.'); }
+      catch (e) { note(e && e.code === 'declined' ? 'Not saved.' : 'This page cannot save files here. Open it in a browser on a computer and try again.'); }
+    });
+    const file = document.getElementById('importfile');
+    document.getElementById('import').addEventListener('click', () => file.click());
+    file.addEventListener('change', async () => {
+      if (!file.files[0]) return;
+      try { const n = S.importText(await file.files[0].text()); home(); note(`Progress loaded from the file (${n} finished ${n === 1 ? 'lesson' : 'lessons'}), merged with this browser's.`); }
+      catch (e) { note('That file is not a Graphwalk progress file.'); }
+    });
 
     const r = document.getElementById('reset');
     r.addEventListener('click', () => {
