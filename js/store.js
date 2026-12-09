@@ -20,11 +20,11 @@ window.GW = window.GW || {};
     finish(id, pts) {
       const prev = mem.done[id];
       mem.done[id] = {pts: Math.max(pts, prev ? prev.pts : 0), date: today()};
-      mem.xp += pts;
+      mem.xp += Math.max(0, pts - (prev ? prev.pts : 0));   // a replay adds only what beats the best score
       if (!mem.days.includes(today())) mem.days.push(today());
       save();
     },
-    addPoints(n) { mem.xp += n; save(); },
+    addPoints(n) { mem.xp += n; if (!mem.days.includes(today())) mem.days.push(today()); save(); },
     miss(l, e) { if (!mem.missed.some(m => m.l === l && m.e === e)) { mem.missed.push({l, e}); save(); } },
     unmiss(l, e) { mem.missed = mem.missed.filter(m => !(m.l === l && m.e === e)); save(); },
     streak() {
