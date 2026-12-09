@@ -2,7 +2,7 @@
    IDEA    a metro line diagram: the course is one line, units are interchange stations,
            lessons are stops, and the part you have walked is coloured in
    PICTURE the course line on the home page; in lessons, the graph you work on, drawn large
-   COLOUR  white ground (deep ink at night), cobalt line, vermilion for corrections,
+   COLOUR  white ground (deep ink at night), black ink, brown line (--cobalt keeps its old name), vermilion for corrections,
            signal yellow only for "you are here"
    TYPE    Overpass (signage lettering) for titles + Atkinson Hyperlegible for reading; KaTeX for maths
    LAYOUT  laptop: line on the left, sticky "next stop" panel on the right;
@@ -11,18 +11,18 @@
 :root{
   color-scheme:light dark;
   --bg:light-dark(#ffffff,#0e1117);
-  --ink:light-dark(#14161c,#e9ebf1);
+  --ink:light-dark(#121212,#e9ebf1);
   --soft:light-dark(#545b6b,#a5acbc);
   --card:light-dark(#f4f5f8,#171c26);
   --rule:light-dark(#dfe2ea,#2a3140);
-  --cobalt:light-dark(#2346d6,#7690ff);
-  --cobalt-ink:light-dark(#ffffff,#0b1030);
-  --cobalt-tint:light-dark(#e6ebff,#1c2547);
+  --cobalt:light-dark(#7b4a24,#d6a273);
+  --cobalt-ink:light-dark(#ffffff,#22150b);
+  --cobalt-tint:light-dark(#f4ebe2,#33251a);
   --red:light-dark(#d93a1f,#ff7a5c);
   --red-tint:light-dark(#fdeae5,#3a1d17);
   --sun:light-dark(#ffc400,#ffd23f);
   --ahead:light-dark(#cdd2de,#323a4c);
-  --edge:light-dark(#14161c,#d5d9e3);
+  --edge:light-dark(#121212,#d5d9e3);
   --vfill:light-dark(#ffffff,#0e1117);
   --title:"Overpass",system-ui,sans-serif;
   --text:"Atkinson Hyperlegible",system-ui,sans-serif;
@@ -195,8 +195,8 @@ svg .vl{fill:var(--ink);font-size:18px;text-anchor:middle;dominant-baseline:cent
 svg .vl.m{font-family:KaTeX_Math,serif;font-style:italic}
 svg .vl.n{font-family:KaTeX_Main,serif}
 svg .v.sel+.vl{fill:var(--cobalt-ink)}
-svg .v.c1{fill:var(--cobalt);stroke:var(--cobalt)}
-svg .v.c1+.vl{fill:var(--cobalt-ink)}
+svg .v.c1{fill:light-dark(#2346d6,#7690ff);stroke:light-dark(#2346d6,#7690ff)}   /* exercise color 1 stays blue */
+svg .v.c1+.vl{fill:light-dark(#ffffff,#0b1030)}
 svg .v.c2{fill:var(--sun);stroke:light-dark(#9a7400,var(--sun))}
 svg .v.c2+.vl{fill:#14161c}
 svg .v.c3{fill:light-dark(#178a50,#4fd08a);stroke:light-dark(#0f6a3c,#4fd08a)}
@@ -342,7 +342,7 @@ svg .v.dom{fill:var(--cobalt-tint)}
 .board .sq.cov::after{content:"";position:absolute;inset:0;background:light-dark(rgba(31,95,214,.22),rgba(122,167,255,.25))}
 .board .sq.open{box-shadow:inset 0 0 0 2px var(--red)}
 .board .sq svg{width:78%;height:78%;fill:var(--cobalt);position:relative;z-index:1}
-.board .sq.q{background:light-dark(#dbe6ff,#26375e)}
+.board .sq.q{background:var(--cobalt-tint)}
 .board button.sq:focus-visible{outline:3px solid var(--sun);outline-offset:-3px}
 
 /* optional lessons on the course map */
