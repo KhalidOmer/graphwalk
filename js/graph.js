@@ -107,12 +107,16 @@ window.GW = window.GW || {};
 
     function draw() {
       const W = box.clientWidth || 320;
-      const H = Math.round(Math.min(360, Math.max(opts.small ? 120 : 190, W * (spec.ratio || 0.6))));
+      // Wide boxes (a single graph on a laptop) are drawn taller, with larger vertices and labels.
+      const wide = W >= 600 && !opts.small;
+      const H = Math.round(Math.min(wide ? 430 : 360, Math.max(opts.small ? 120 : 190, W * (spec.ratio || 0.6))));
       box.style.height = H + 'px';
+      svg.classList.toggle('big', wide);
       const showDeg = !!(opts.showDeg || spec.showDeg);
       const showBadges = showDeg || Object.keys(badges).length > 0;
       // Narrow boxes (two graphs side by side on a phone) get a little more room; small figures of unlabelled dots need less margin.
       const dots = (!!opts.small || !!spec.dots) && verts.every(v => v.label === '');
+      const VR = dots ? 7 : wide ? 20 : 17;   // vertex radius
       const pad = showBadges || opts.badgeRoom ? (W < 240 ? 36 : 42) : dots ? 20 : 32;
       // spec.square: draw in a centered square, so that circles stay round in wide boxes.
       const side = Math.min(W, H) - 2 * pad, ox = (W - side) / 2, oy = (H - side) / 2;
@@ -121,7 +125,7 @@ window.GW = window.GW || {};
       const focusKey = document.activeElement && box.contains(document.activeElement) ? document.activeElement.dataset.k : null;
       let out = `<defs><marker id="${mid}n" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker><marker id="${mid}s" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path class="ah s" d="M0,0 L10,5 L0,10 z"/></marker></defs>`;
       const L = links();
-      if (mode === 'drag') problems = GW.geom.problems(Object.fromEntries(verts.map(v => [v.id, P(v)])), L.map(l => l.k), dots ? 7 : 17);
+      if (mode === 'drag') problems = GW.geom.problems(Object.fromEntries(verts.map(v => [v.id, P(v)])), L.map(l => l.k), VR);
       const bad = new Set([...problems.cross.flat(), ...problems.through.flat(), ...problems.close.flat(), ...flagged]);
       // Color mode with opts.conflicts: edges whose two ends have the same color are drawn in red.
       if (mode === 'color' && opts.conflicts) L.forEach(l => { if (col[l.a] && col[l.a] === col[l.b]) bad.add(l.k); });
@@ -197,7 +201,7 @@ window.GW = window.GW || {};
             const off = (j - (g.length - 1) / 2) * (directed ? 44 : 36);
             const cx = (x1 + x2) / 2 + nx * off, cy = (y1 + y2) / 2 + ny * off;
             const trim = (ax, ay, bx, by, r) => { const q = Math.hypot(bx - ax, by - ay) || 1; return [ax + (bx - ax) / q * r, ay + (by - ay) / q * r]; };
-            const vr = dots ? 7 : 17;
+            const vr = VR;
             const [sx, sy] = dir ? trim(x1, y1, cx, cy, vr + 1) : [x1, y1];
             const [ex, ey] = dir ? trim(x2, y2, cx, cy, vr + 3) : [x2, y2];
             d = off === 0 ? `M ${sx} ${sy} L ${ex} ${ey}` : `M ${sx} ${sy} Q ${cx} ${cy} ${ex} ${ey}`;
@@ -241,18 +245,18 @@ window.GW = window.GW || {};
         const atEnd = mode === 'walk' && seq.length && seq[seq.length - 1] === v.id;
         const cls = 'v' + (bad.has(v.id) ? ' x' : '') + (shaded.has(v.id) ? ' dom' : '') + (num != null ? ' lab' : '') + ((!removing && sel.has(v.id)) || inWalk ? ' sel' : '') + (pend === v.id || atEnd ? ' pend' : '') + (col[v.id] ? ' c' + col[v.id] : '') +
           (removing ? (sel.has(v.id) ? ' gone' : ' k' + (comp[v.id] % 5)) : '');
-        out += `<circle class="${cls}${dots ? ' dot' : ''}" cx="${x}" cy="${y}" r="${dots ? 7 : 17}"/>`;
+        out += `<circle class="${cls}${dots ? ' dot' : ''}" cx="${x}" cy="${y}" r="${VR}"/>`;
         const sub = /^([a-z])_(\d+)$/i.exec(v.label != null ? String(v.label) : v.id);   // 'u_1': italic u with subscript 1
         const cn = cnum && col[v.id] && !dots ? col[v.id] : null;
         out += cn && (v.label === '') ? `<text class="vl n num" x="${x}" y="${y + 1}">${cn}</text>`
           : num != null ? `<text class="vl n num" x="${x}" y="${y + 1}">${num}</text>`
           : sub && num == null ? `<text class="vl m" x="${x}" y="${y + 1}">${sub[1]}<tspan class="sb" dy="5">${sub[2]}</tspan></text>`
           : `<text class="vl ${isMath(lab) || (mode === 'contract' && /^[a-z]+$/i.test(lab)) ? 'm' : 'n'}${lab.length > 2 ? ' sm' : ''}" x="${x}" y="${y + 1}">${GW.esc(lab)}</text>`;
-        if (cn && v.label !== '') out += `<g class="cn" aria-hidden="true"><circle cx="${x + 15}" cy="${y - 15}" r="9"/><text x="${x + 15}" y="${y - 14.5}">${cn}</text></g>`;
+        if (cn && v.label !== '') out += `<g class="cn" aria-hidden="true"><circle cx="${x + VR - 2}" cy="${y - VR + 2}" r="9"/><text x="${x + VR - 2}" y="${y - VR + 2.5}">${cn}</text></g>`;
         const name = v.label != null ? String(v.label) : v.id;
         const spoken = (sub ? sub[1] + ' ' + sub[2] : name || 'without a name') + (num != null ? ', number ' + num : '') + (col[v.id] && (mode === 'color' || cnum) ? ', color ' + col[v.id] + ' ' + GW.colorNames[col[v.id] - 1] : '');
         if (mode === 'vertices' || mode === 'build' || mode === 'walk' || mode === 'color' || mode === 'tap' || mode === 'label' || mode === 'drag' || (mode === 'contract' && action === 'delete') || (removing && removeWhat === 'vertices' && !keep.has(v.id))) {
-          out += `<circle class="vh" data-k="v:${GW.esc(v.id)}" tabindex="0" role="button" aria-label="vertex ${GW.esc(spoken)}${sel.has(v.id) || pend === v.id ? ', selected' : ''}${mode === 'drag' ? ' (drag, or use the arrow keys)' : ''}" cx="${x}" cy="${y}" r="24"/>`;
+          out += `<circle class="vh" data-k="v:${GW.esc(v.id)}" tabindex="0" role="button" aria-label="vertex ${GW.esc(spoken)}${sel.has(v.id) || pend === v.id ? ', selected' : ''}${mode === 'drag' ? ' (drag, or use the arrow keys)' : ''}" cx="${x}" cy="${y}" r="${Math.max(24, VR + 7)}"/>`;
         }
       }
       if (showBadges) {
@@ -271,7 +275,7 @@ window.GW = window.GW || {};
           let best = null, bestScore = -Infinity;
           for (let t = 0; t < 16; t++) {
             const a = t * Math.PI / 8;
-            const bx = x + Math.cos(a) * 29, by = y + Math.sin(a) * 29;
+            const bx = x + Math.cos(a) * (VR + 12), by = y + Math.sin(a) * (VR + 12);
             const clear = used.length ? Math.min(...used.map(u => angDiff(a, u))) : Math.PI;
             const inside = bx >= 13 && bx <= W - 13 && by >= 13 && by <= H - 13;
             const score = Math.min(clear, Math.PI / 2) * 2 - angDiff(a, outward) * 0.35 - (inside ? 0 : 5);

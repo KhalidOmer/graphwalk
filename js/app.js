@@ -29,6 +29,13 @@
     const writtenCount = allLessons.filter(l => core(l) && written(l)).length;
     const here = nxt ? nxt.unit.n : null;
 
+    // Each unit's state, for the course graph at the top: done, here (next stop), part (started), open or later (not written).
+    const unitState = C.units.map(u => {
+      const ls = u.lessons || [], req = ls.filter(core);
+      const d = req.filter(l => S.isDone(l.id)).length;
+      return req.length && d === req.length ? 'done' : u.n === here ? 'here' : d ? 'part' : ls.some(written) ? 'open' : 'later';
+    });
+
     const stations = C.units.map(u => {
       const ls = u.lessons || [], req = ls.filter(core);
       const d = req.filter(l => S.isDone(l.id)).length;
@@ -46,7 +53,7 @@
         const status = done ? (GW.lessons[l.id].selfStudy ? 'Done' : `Done, ${m.done[l.id].pts}&nbsp;pts`) : isNext ? 'Next stop' : 'Open';
         return `<li class="stop ${done ? 'done' : ''} ${isNext ? 'here' : ''}${l.optional ? ' optional' : ''}"><a href="#lesson-${l.id}"><span class="t">${l.sec ? l.sec + ' ' : ''}${GW.esc(l.title)}${l.optional ? ' <span class="tag">Optional</span>' : ''}</span><span class="s">${status}</span></a></li>`;
       }).join('')}</ol>` : '';
-      return `<li class="${cls}" style="--fill:${fill}%"><span class="ring" aria-hidden="true">${u.n}</span>
+      return `<li class="${cls}" id="unit-${u.n}" style="--fill:${fill}%"><span class="ring" aria-hidden="true">${u.n}</span>
         <div class="head"><h3>${GW.esc(u.title)}</h3><div class="ref">Chapter ${u.n}${secs}</div>
         <p class="ref">${GW.esc(u.about)}</p></div>${stops}</li>`;
     }).join('');
@@ -65,16 +72,15 @@
     app.innerHTML = topBar() + `
       <main class="home">
         <div class="intro"><h1>Graphwalk</h1>
-          <p>Interactive graph theory, one section at a time. Read a few short ideas, then work directly on the graphs: tap vertices, pick edges and build your own. Every answer is checked as you go.</p></div>
+          <p>Interactive graph theory, one section at a time: a few short ideas, then exercises you solve on the graphs themselves. Every answer is checked as you go.</p>
+          <div class="cg" role="group" aria-label="The course as a graph: one vertex for each unit"></div>
+          <p class="cg-cap">One vertex for each of the ${C.units.length} units. The brown walk is what you have finished; select a unit to jump to it.</p></div>
         <aside class="side">
           ${nextCard}
-          <div class="stats">
-            <div class="stat"><b>${doneCount}/${writtenCount}</b><span>lessons</span></div>
-            <div class="stat"><b>${m.xp}</b><span>points</span></div>
-            <div class="stat"><b>${S.streak()}</b><span>day streak</span></div>
-          </div>
+          <div class="progress"><p><b>${doneCount}</b> of ${writtenCount} lessons finished<span class="only-s">, ${S.streak()}-day streak</span></p>
+            <div class="pbar" role="progressbar" aria-label="Lessons finished" aria-valuenow="${doneCount}" aria-valuemax="${writtenCount}"><i style="width:${writtenCount ? Math.round(100 * doneCount / writtenCount) : 0}%"></i></div></div>
           <div class="box${m.missed.length ? '' : ' empty'}"><h3>Review</h3>${rev}</div>
-          <div class="box how"><h3>How it works</h3><ul>
+          <div class="box how"${doneCount || m.xp ? ' hidden' : ''}><h3>How it works</h3><ul>
             <li>Each lesson follows one section of the book.</li>
             <li>Wrong answers cost nothing: try again, or ask for a hint.</li>
             <li>A first-try answer with no hints earns 10 points; any other correct answer earns 5.</li>
@@ -93,6 +99,8 @@
           <button type="button" class="btn link" id="reset">Reset my progress</button>
           <input type="file" id="importfile" accept=".json,application/json" hidden></p>
         <p class="ref" id="ionote" role="status"></p></footer>`;
+
+    courseGraph(app.querySelector('.cg'), unitState);
 
     const note = msg => { document.getElementById('ionote').textContent = msg; };
     document.getElementById('export').addEventListener('click', async () => {
@@ -121,6 +129,44 @@
       r.dataset.armed = '1';
       r.textContent = 'Tap again to erase all progress';
     });
+  }
+
+  /* The course drawn as a graph, a strip of triangles like the logo: unit i is joined to units i+1 and i+2.
+     The zigzag i to i+1 is the route; the part already walked is brown, and the next stop has a yellow halo. */
+  let cgObserver = null;
+  function courseGraph(box, state) {
+    if (cgObserver) cgObserver.disconnect();
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    box.appendChild(svg);
+    const n = state.length;
+    const word = {done: 'finished', here: 'next stop', part: 'started', open: 'not started', later: 'not written yet'};
+    const draw = () => {
+      const W = box.clientWidth, H = box.clientHeight;
+      if (!W) return;
+      const r = W < 560 ? 13 : 19, px = r + 6;
+      const yTop = 30 + r, yBot = H - 30 - r;
+      const P = i => [px + i * (W - 2 * px) / (n - 1), i % 2 ? yBot : yTop];
+      const walked = i => state[i] === 'done' && ['done', 'here', 'part'].includes(state[i + 1]);
+      let out = '';
+      for (let i = 0; i + 2 < n; i++) { const [a, b] = [P(i), P(i + 2)]; out += `<line class="rail" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`; }
+      for (let i = 0; i + 1 < n; i++) { const [a, b] = [P(i), P(i + 1)]; out += `<line class="zig${walked(i) ? ' on' : ''}" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`; }
+      C.units.forEach((u, i) => {
+        const [x, y] = P(i), s = state[i];
+        out += `<g class="u ${s}" data-n="${u.n}" tabindex="0" role="link" aria-label="Unit ${u.n}, ${GW.esc(u.title)}, ${word[s]}"><title>${GW.esc(u.title)}</title>
+          ${s === 'here' ? `<circle class="halo" cx="${x}" cy="${y}" r="${r + 7}"/>` : ''}<circle class="b" cx="${x}" cy="${y}" r="${r}"/><text x="${x}" y="${y + 1}">${u.n}</text></g>`;
+      });
+      const h = state.indexOf('here');
+      if (h >= 0) {
+        const [x, y] = P(h), anchor = x < W * 0.22 ? 'start' : x > W * 0.78 ? 'end' : 'middle';
+        out += `<text class="lab" text-anchor="${anchor}" x="${anchor === 'start' ? x - r : anchor === 'end' ? x + r : x}" y="${h % 2 ? y + r + 21 : y - r - 15}">Next: ${GW.esc(C.units[h].title)}</text>`;
+      }
+      svg.innerHTML = out;
+    };
+    const jump = g => { const li = document.getElementById('unit-' + g.dataset.n); if (li) li.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); };
+    svg.addEventListener('click', e => { const g = e.target.closest('.u'); if (g) jump(g); });
+    svg.addEventListener('keydown', e => { const g = e.target.closest('.u'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); jump(g); } });
+    cgObserver = new ResizeObserver(draw);
+    cgObserver.observe(box);
   }
 
   /* ---------- lesson and review player ---------- */
