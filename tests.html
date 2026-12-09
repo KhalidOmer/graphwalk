@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Graphwalk tests</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;max-width:760px;margin:40px auto;padding:0 16px}.ok{color:#17803d}.bad{color:#b42318}li{margin:6px 0}</style>
+</head>
+<body>
+<h1>Graphwalk tests</h1>
+<p>Feeds each exercise's model solution to its checker. Every one should be accepted. Open this page after changing a checker or a lesson.</p>
+<div id="out">Running&hellip;</div>
+<script src="js/text.js"></script>
+<script src="js/graph.js"></script>
+<script src="js/exercises.js"></script>
+<script src="js/store.js"></script>
+<script src="content/course.js"></script>
+<script>
+{
+  const gOf = s => ({V: s.vertices.map(v => String(v.id)), E: (s.edges || []).map(s.directed ? GW.arcKey : GW.edgeKey)});
+  const edges = (ex, list) => list.map(x => ex.pick === 'edges' || ex.cut === 'edges' ? GW.edgeKey(x) : String(x));
+  // The answer each type's checker would get if the student entered the model solution. Types not listed are skipped.
+  const answer = {
+    choice: ex => ex.answer, multi: ex => ex.answer.slice().sort((a, b) => a - b), number: ex => String(ex.answer),
+    tiles: ex => ex.answer.slice(), order: ex => ex.answers[0].slice(), board: ex => ex.answer.slice(), pick: ex => edges(ex, ex.answer),
+    paths: ex => ex.answer.map(p => p.map(String)), walk: ex => ({seq: ex.answer.map(String), g: gOf(ex.graph)}),
+    color: ex => ({colors: ex.answer, g: gOf(ex.graph)}), match: ex => ({pairs: ex.answer, G: gOf(ex.G), H: gOf(ex.H)}),
+    cut: ex => ({removed: edges(ex, ex.answer), G: gOf(ex.graph)}), orient: ex => ({V: gOf(ex.graph).V, A: ex.answer.map(GW.arcKey)}),
+    label: ex => ({nums: Object.fromEntries(Object.entries(ex.answer).map(([v, n]) => [String(v), n])), g: gOf(ex.graph)}),
+    locate: ex => ({W: ex.answer.map(String), g: gOf(ex.graph)}), dominate: ex => ({S: ex.answer.map(String), g: gOf(ex.graph)}),
+    trace: ex => { const g = gOf(ex.graph), W = Object.fromEntries(Object.entries(ex.graph.weights).map(([e, w]) => [GW.edgeKey(e), w])); return {seq: GW.mst(g.V, g.E, W, ex.algorithm, ex.start), V: g.V, E: g.E}; },
+    paint: ex => { const k = ex.palette === 'rb' ? 2 : ex.colors || 2, c = {}; for (let i = 1; i <= k; i++) c[i] = (ex.answer[i - 1] || []).map(GW.edgeKey); return {classes: c, g: gOf(ex.graph)}; },
+    factors: ex => { const k = ex.colors || 2, c = {}; for (let i = 1; i <= k; i++) c[i] = (ex.answer[i - 1] || []).slice().sort((a, b) => a - b); return c; },
+    build: ex => { const g = gOf(ex.graph); return {V: g.V, E: [...new Set([...g.E, ...ex.answer.map(ex.graph.directed ? GW.arcKey : GW.edgeKey)])]}; },
+    lights: ex => { const g = gOf(ex.graph), on = new Set((ex.start || g.V).map(String)), presses = ex.answer.map(String);
+      presses.forEach(v => [v, ...GW.G.nbrs(g, v)].forEach(x => on.has(x) ? on.delete(x) : on.add(x))); return {on: [...on], presses, g}; }
+  };
+  const fails = [], skipped = {};
+  let n = 0;
+  for (const u of GW.course.units) for (const {id} of u.lessons) {
+    const L = GW.lessons[id];
+    if (!L) { fails.push(`${id}: listed in course.js, but its lesson file did not load`); continue; }
+    for (const ex of L.exercises) {
+      if (!answer[ex.type]) { skipped[ex.type] = (skipped[ex.type] || 0) + 1; continue; }
+      n++;
+      try { const r = GW.ex[ex.type].check(ex, answer[ex.type](ex)); if (!r.ok) fails.push(`${id} / ${ex.id} (${ex.type}): ${r.msg || 'rejected'}`); }
+      catch (e) { fails.push(`${id} / ${ex.id} (${ex.type}): crashed: ${e.message}`); }
+    }
+  }
+  const skip = Object.entries(skipped).map(([t, k]) => `${k} ${t}`).join(', ');
+  document.getElementById('out').innerHTML =
+    (fails.length ? `<p class="bad"><b>${fails.length} failed</b> of ${n} checked.</p><ul>${fails.map(f => `<li>${GW.esc(f)}</li>`).join('')}</ul>`
+                  : `<p class="ok"><b>All ${n} model solutions accepted.</b></p>`) +
+    `<p>Not checked automatically (no single right answer): ${skip || 'none'}.</p>`;
+}
+</script>
+</body>
+</html>

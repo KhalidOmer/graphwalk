@@ -209,7 +209,7 @@
           const clean = tries === 0 && hints === 0;
           if (clean) firstTry++;
           marks.push(clean ? 'clean' : 'later');
-          if (cfg.review) S.unmiss(s.lessonId, ex.id);
+          if (cfg.review || clean) S.unmiss(s.lessonId, ex.id);
           const gained = cfg.review ? 5 : clean ? 10 : 5;
           feedback('ok', clean ? 'Correct' : 'Correct, well done for sticking with it', ex.explain);
           settle(gained);
@@ -274,7 +274,7 @@
   }
 
   function lesson(id) {
-    const L = GW.lessons[id];
+    const L = Object.hasOwn(GW.lessons, id) && GW.lessons[id];
     if (!L) { location.hash = 'home'; return; }
     document.title = 'Graphwalk ' + (L.sec || L.title);
     const idx = allLessons.findIndex(l => l.id === id);

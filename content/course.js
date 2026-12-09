@@ -1,5 +1,5 @@
 /* Graphwalk course outline. Section numbers follow Chartrand & Zhang, A First Course in Graph Theory (Dover, 2012).
-   To add a lesson: list it in its unit below, then add a file in content/lessons/ and a <script> line in index.html. */
+   To add a lesson: list it in its unit below, then add its file in content/lessons/. The page loads it from this list. */
 window.GW = window.GW || {};
 GW.course = {
   book: 'Chartrand & Zhang, *A First Course in Graph Theory* (Dover, 2012)',
@@ -109,3 +109,5 @@ GW.course = {
 };
 GW.lessons = {};
 GW.addLesson = l => { GW.lessons[l.id] = l; };
+// Load every lesson listed above. Written while the page is still loading, so they all run, in order, before app.js.
+GW.course.units.forEach(u => u.lessons.forEach(l => document.write(`<script src="content/lessons/${l.id}.js"><\/script>`)));

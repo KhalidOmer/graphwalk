@@ -66,7 +66,10 @@ Edges can be written `'ab'`, `'a-b'`, `['a', 'b']`, and arcs of a digraph (`dire
 ## Adding a lesson
 
 1. List it in its unit in `content/course.js`.
-2. Copy `content/lessons/1-1.js` to a new file and rewrite it.
-3. Add a `<script src="content/lessons/....js"></script>` line in `index.html`, before `js/app.js`.
+2. Copy `content/lessons/1-1.js` to a new file named after the lesson's id in `content/course.js` and rewrite it. The page loads every lesson listed in `content/course.js`.
+
+## Testing
+
+Open `tests.html` in a browser. It gives each exercise's model solution to that exercise's checker and lists any that are rejected, and any lesson in `content/course.js` whose file did not load. Run it after changing a lesson or anything in `js/`.
 
 Progress is stored in each student's own browser; there are no accounts.
