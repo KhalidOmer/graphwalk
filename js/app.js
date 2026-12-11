@@ -53,6 +53,7 @@
     const here = nxt ? nxt.unit.n : null;
 
     const unitState = unitStates();
+    const got = unitState.filter(u => u.s === 'done').length;
 
     // The headline speaks to the student: what Graphwalk is on a first visit, then where they are.
     const fresh = !doneCount && !m.xp;
@@ -106,6 +107,8 @@
         <aside class="side">
           ${nextCard}
           <div class="box${m.missed.length ? '' : ' empty'}"><h3>Review</h3>${rev}</div>
+          <div class="box stamps"><h3>Stamps</h3><p>${got ? `${got} of ${C.units.length} collected.` : 'None yet.'} ${got === C.units.length ? 'The whole set: well walked.' : 'Finish every lesson of a unit to collect its stamp.'}</p>
+            <ul aria-label="Your stamps">${unitState.map((u, i) => `<li>${stampSvg(i, u.s === 'done')}<span aria-hidden="true">${C.units[i].n}</span></li>`).join('')}</ul></div>
           <div class="box how"${fresh ? '' : ' hidden'}><h3>How it works</h3><ul>
             <li>Each lesson follows one section of the book.</li>
             <li>Wrong answers cost nothing: try again, or ask for a hint.</li>
@@ -280,6 +283,41 @@
     cgObserver.observe(box);
   }
 
+  /* Stamps: one for each unit, a small graph about its topic, collected when all of the unit's lessons are finished.
+     v: vertices, e: edges, dash: dashed edges, thin: faint edges, thick: bold edges, big: large vertices,
+     hollow and dot: vertices drawn as rings (dot: with a dot inside), rings: dashed circles about the middle, arrows. */
+  const ringPts = (n, r, a0 = -90) => Array.from({length: n}, (_, k) => { const a = (a0 + 360 * k / n) * Math.PI / 180; return [+(r * Math.cos(a)).toFixed(1), +(r * Math.sin(a)).toFixed(1)]; });
+  const cyc = (n, o = 0) => Array.from({length: n}, (_, k) => [o + k, o + (k + 1) % n]);
+  const STAMPS = [
+    {v: [[0, 0], ...ringPts(5, 16)], e: [...cyc(5, 1), [0, 1], [0, 2], [0, 3], [0, 4], [0, 5]]},                       // 1 Introduction: a wheel
+    {v: [[0, 0], ...ringPts(6, 16)], e: [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [0, 6]], big: [0]},                    // 2 Degrees: a vertex of degree 6
+    {v: [[-16, -7], [-5, -7], [-5, 7], [-16, 7], [5, -7], [16, -7], [5, 7], [16, 7]], e: [...cyc(4), [4, 5], [5, 6], [6, 7], [7, 4]]}, // 3 Isomorphic: one 4-cycle, two drawings
+    {v: [[0, -14], [-9, -2], [9, -2], [-15, 10], [-4, 10], [4, 10], [15, 10]], e: [[0, 1], [0, 2], [1, 3], [1, 4], [2, 5], [2, 6]]}, // 4 Trees
+    {v: [[-16, -8], [-16, 8], [-6, 0], [6, 0], [16, -8], [16, 8]], e: [[0, 1], [1, 2], [2, 0], [3, 4], [4, 5], [5, 3]], thick: [[2, 3]]}, // 5 Connectivity: a bridge
+    {v: [[-10, 14], [10, 14], [10, -1], [-10, -1], [0, -15]], e: [...cyc(4), [0, 2], [1, 3], [3, 4], [4, 2]]},          // 6 Traversability: one stroke
+    {v: ringPts(3, 15), e: cyc(3), arrows: true},                                                                         // 7 Digraphs
+    {v: [[-13, -9], [0, -9], [13, -9], [-13, 9], [0, 9], [13, 9]], thin: [[0, 1], [1, 2], [3, 4], [4, 5], [0, 4], [2, 4]], thick: [[0, 3], [1, 4], [2, 5]]}, // 8 Matchings
+    {v: [[-14, -14], [14, -14], [14, 14], [-14, 14], [-6, -6], [6, -6], [6, 6], [-6, 6]], e: [...cyc(4), ...cyc(4, 4), [0, 4], [1, 5], [2, 6], [3, 7]]}, // 9 Planarity: the cube, flat
+    {v: [[0, -15], [-12, 0], [12, 0], [0, 15]], e: [[0, 1], [0, 2], [1, 2], [3, 1], [3, 2]], big: [0, 1, 2, 3], hollow: [1], dot: [2]}, // 10 Coloring: three colors
+    {v: ringPts(5, 16), e: cyc(5), dash: [[0, 2], [2, 4], [4, 1], [1, 3], [3, 0]]},                                     // 11 Ramsey: K5 with no one-color triangle
+    {v: [[0, 0], ...ringPts(3, 9), ...ringPts(3, 17)], e: [[0, 1], [0, 2], [0, 3], [1, 4], [2, 5], [3, 6]], rings: [9, 17], big: [0]}, // 12 Distance: the center
+    {v: [[-7, 0], [7, 0], [-15, -10], [-17, 6], [-7, 15], [15, -10], [17, 6], [7, 15]], e: [[0, 1], [0, 2], [0, 3], [0, 4], [1, 5], [1, 6], [1, 7]], big: [0, 1], hollow: [2, 3, 4, 5, 6, 7]} // 13 Domination
+  ];
+  const TILT = [-8, 5, -3, 7, -6, 4, -9, 6, -4, 8, -5, 3, -7];
+  // A stamp's drawing, for a viewBox of -32 -32 64 64. got: collected (in the unit's color) or not yet (a faint outline).
+  function stampArt(i, got) {
+    const s = STAMPS[i], P = s.v, has = (list, k) => (list || []).includes(k);
+    const line = ([a, b], cls) => `<line class="${cls}" x1="${P[a][0]}" y1="${P[a][1]}" x2="${P[b][0]}" y2="${P[b][1]}"/>`;
+    const arrow = ([a, b]) => { const [x, y] = [P[a][0] + 0.6 * (P[b][0] - P[a][0]), P[a][1] + 0.6 * (P[b][1] - P[a][1])], d = Math.atan2(P[b][1] - P[a][1], P[b][0] - P[a][0]) * 180 / Math.PI;
+      return `<path class="sa" d="M4 0 L-3 -3.6 L-3 3.6 Z" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${d.toFixed(0)})"/>`; };
+    return `<g${got ? ` transform="rotate(${TILT[i]})"` : ''}><circle class="sd" r="29"/><circle class="sr" r="25"/>
+      ${(s.rings || []).map(r => `<circle class="sg" r="${r}"/>`).join('')}${(s.thin || []).map(e => line(e, 'se thin')).join('')}
+      ${(s.e || []).map(e => line(e, 'se')).join('')}${(s.dash || []).map(e => line(e, 'se dash')).join('')}${(s.thick || []).map(e => line(e, 'se thick')).join('')}
+      ${s.arrows ? s.e.map(arrow).join('') : ''}
+      ${P.map(([x, y], k) => `<circle class="sv${has(s.hollow, k) || has(s.dot, k) ? ' h' : ''}" cx="${x}" cy="${y}" r="${has(s.big, k) ? 4.2 : 2.8}"/>${has(s.dot, k) ? `<circle class="sv" cx="${x}" cy="${y}" r="1.6"/>` : ''}`).join('')}</g>`;
+  }
+  const stampSvg = (i, got) => `<svg class="stamp${got ? '' : ' no'}" viewBox="-32 -32 64 64" role="img" aria-label="Unit ${C.units[i].n}, ${GW.esc(C.units[i].title)}: ${got ? 'stamp collected' : 'not collected yet'}" style="${unitVars(i)}">${stampArt(i, got)}</svg>`;
+
   /* Celebrations, bigger for bigger moments: 0 first lesson, 1 unit finished, 2 halfway, 3 the whole course.
      Confetti of tiny graphs (an edge, a triangle, a square, a star, K4) in the unit colors bursts from `from`, an element.
      It lasts about three seconds; a click, a key or leaving the page ends it at once. Off when motion is reduced. */
@@ -343,7 +381,7 @@
     const steps = cfg.steps.concat([{kind: 'done'}]);
     const nIdeas = steps.filter(s => s.kind === 'idea').length;
     const nEx = steps.filter(s => s.kind === 'ex').length;
-    let i = 0, pts = 0, firstTry = 0;
+    let i = 0, pts = 0, firstTry = 0, run = 0, bestRun = 0;   // run: first tries in a row, without hints
     const marks = [];
 
     app.innerHTML = `<div class="lesson"${cfg.unit >= 0 ? ` style="${unitVars(cfg.unit)}"` : ''}>
@@ -454,10 +492,11 @@
         if (r.ok) {
           const clean = tries === 0 && hints === 0;
           if (clean) firstTry++;
+          run = clean ? run + 1 : 0; bestRun = Math.max(bestRun, run);
           marks.push(clean ? 'clean' : 'later');
           if (cfg.review || clean) S.unmiss(s.lessonId, ex.id);
           const gained = cfg.review ? 5 : clean ? 10 : 5;
-          feedback('ok', clean ? 'Correct' : 'Correct, well done for sticking with it', ex.explain);
+          feedback('ok', clean ? `Correct${run >= 3 ? `<span class="roll">On a roll: ${run} in a row</span>` : ''}` : 'Correct, well done for sticking with it', ex.explain);
           stage.classList.add('yay');   // the graph just solved glows for a moment
           settle(gained);
           return;
@@ -481,7 +520,7 @@
           const show = btn('Show solution', 'link', () => {
             handle.lock(false);
             handle.reveal();
-            marks.push('shown');
+            marks.push('shown'); run = 0;
             feedback('ok', 'Solution', ex.explain);
             settle(0);
           });
@@ -510,12 +549,14 @@
         stage.innerHTML = `<div class="done">${top}
           <p class="ref" style="margin-top:10px">Your draft is saved in this browser, so you can come back and improve it.</p>${graph}<div class="row"></div></div>`;
       } else {
-        const trail = marks.map(k => `<i class="${k}"></i>`).join('<b></b>');
+        // Three or more first tries in a row are ringed in yellow, with the links between them.
+        const roll = marks.map((k, j) => { if (k !== 'clean') return false; let a = j, b = j; while (marks[a - 1] === 'clean') a--; while (marks[b + 1] === 'clean') b++; return b - a >= 2; });
+        const trail = marks.map((k, j) => `${j ? `<b${roll[j] && roll[j - 1] ? ' class="roll"' : ''}></b>` : ''}<i class="${k}${roll[j] ? ' roll' : ''}"></i>`).join('');
         stage.innerHTML = `<div class="done">${top}
-          <p class="score"><b>${pts}</b> of ${best} points. ${firstTry} of ${nEx} answered on the first try without hints.</p>
+          <p class="score"><b>${pts}</b> of ${best} points. ${firstTry} of ${nEx} answered on the first try without hints${bestRun >= 3 ? `, ${bestRun} of them in a row` : ''}.</p>
           ${graph}
           <div class="trail" aria-hidden="true">${trail}</div>
-          <p class="legend">Each stop is one exercise. Filled: first try with no hints. Open: solved after a retry or a hint. Dashed: solution shown.</p>
+          <p class="legend">Each stop is one exercise. Filled: first try with no hints. Open: solved after a retry or a hint. Dashed: solution shown.${roll.some(Boolean) ? ' Ringed in yellow: three or more first tries in a row.' : ''}</p>
           <div class="row"></div></div>`;
       }
       if (g) courseGraph(stage.querySelector('.cg'), g.state, {still: true, grow: g.grow, walker: g.walker, label: 'Next'});
@@ -568,21 +609,20 @@
     const next = nxt && nxt.unit !== u ? ` Next stop: unit ${nxt.unit.n}, ${GW.esc(nxt.unit.title)}.` : '';
     if (b.nxt && !nxt) return {level: 3, i: ui, eyebrow: 'Course complete', title: 'You have walked the whole course', text: `All ${totalCore} lessons are finished, and every unit is lit up in its color.`};
     if (b.core < totalCore / 2 && done >= totalCore / 2) return {level: 2, i: ui, eyebrow: 'Halfway', title: 'Halfway through the course', text: `${done} of ${totalCore} lessons finished${unitDone ? `, and unit ${u.n}, ${GW.esc(u.title)}, is complete` : ''}.${next}`};
-    if (unitDone) return {level: 1, i: ui, eyebrow: `Unit ${u.n} complete`, title: GW.esc(u.title), text: `All ${st[ui].t} of its lessons are finished.${next}`};
+    if (unitDone) return {level: 1, i: ui, eyebrow: `Unit ${u.n} complete`, title: GW.esc(u.title), text: `All ${st[ui].t} of its lessons are finished, and its stamp is in your collection.${next}`};
     if (!b.any) return {level: 0, i: ui, eyebrow: 'Your first step', title: 'The walk has begun', text: 'You finished your first lesson. Each lesson moves you along the course graph, and a unit lights up in its own color once all its lessons are finished.'};
     return null;
   }
-  // The banner at the top of the finish screen. Its badge: the walker for a first step, the unit's color and number for a
-  // unit, and the walker inside a ring of all the unit colors (the finished ones lit) for halfway and the whole course.
+  // The banner at the top of the finish screen. Its badge: the walker for a first step, the unit's stamp for a unit, and the walker inside a ring of all the unit colors (the finished ones lit) for halfway and the whole course.
   function banner(ms, afterRing) {
     const st = unitStates(), c = 2 * Math.PI * 25, seg = c / st.length;
     const walker = `<g transform="translate(0 20) scale(1.15)">${walkerArt}</g>`;
     const badge = ms.level === 1
-      ? `<circle r="31" class="disc"/><circle r="25.5" class="dash"/><text y="1">${C.units[ms.i].n}</text>`
+      ? stampArt(ms.i, true)
       : ms.level === 0 ? `<circle r="31" class="plain"/>${walker}`
       : `<circle r="31" class="plain"/>${st.map((u, i) => `<circle r="25" class="seg" style="stroke:${u.s === 'done' ? unitHex(i) : 'var(--ahead)'}" stroke-dasharray="${(seg - 2.5).toFixed(2)} ${(c - seg + 2.5).toFixed(2)}" stroke-dashoffset="${(-i * seg).toFixed(2)}" transform="rotate(-90)"/>`).join('')}<g transform="translate(0 14) scale(.8)">${walkerArt}</g>`;
     return `<div class="ms lv${ms.level}" style="${ms.i >= 0 ? unitVars(ms.i) + ';' : ''}--d:${afterRing ? WALK.delay / 1000 : 0.2}s">
-      <svg viewBox="-32 -32 64 64" aria-hidden="true">${badge}</svg>
+      <svg${ms.level === 1 ? ' class="stamp"' : ''} viewBox="-32 -32 64 64" aria-hidden="true">${badge}</svg>
       <div><span class="eb">${ms.eyebrow}</span><h2>${ms.title}</h2><p>${ms.text}</p></div></div>`;
   }
 
