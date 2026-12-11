@@ -85,17 +85,30 @@ button{font:inherit;color:inherit}
 .cg .u{cursor:pointer}
 .cg .u:focus{outline:none}
 .cg .b{fill:var(--vfill);stroke:var(--ahead);stroke-width:4}
-.cg .done .b{fill:var(--cobalt);stroke:var(--cobalt)}
-.cg .arc{fill:none;stroke:var(--cobalt);stroke-width:4;pointer-events:none}
+/* each unit carries --u, its color, and --u-on, the text on it (set inline) */
+.cg .done .b{fill:var(--u);stroke:var(--u)}
+.cg .arc{fill:none;stroke:var(--u);stroke-width:4;pointer-events:none}
 .cg svg.big .b,.cg svg.big .arc{stroke-width:5}
 .cg .later .b{stroke-dasharray:4 4}
 .cg .u:hover .b,.cg .u:focus-visible .b{stroke:var(--ink)}
 .cg .halo{fill:var(--sun)}
 .cg .u text{font:800 16px var(--title);text-anchor:middle;dominant-baseline:central;fill:var(--ink);pointer-events:none}
-.cg .done text{fill:var(--cobalt-ink)}
+.cg .done text{fill:var(--u-on)}
 .cg .later text{fill:var(--soft)}
 .cg svg.big .u text{font-size:19px}
 .cg .lab{font:700 15px var(--title);fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+/* the walker: a brown vertex with legs, a yellow scarf and a flag in the color of the unit it stands on */
+:is(.walker,.ms) :is(.leg,.pole){stroke:light-dark(#3a2414,#efe9e2);stroke-width:2.6;stroke-linecap:round}
+:is(.walker,.ms) .pole{stroke-width:1.8}
+:is(.walker,.ms) .flag{fill:var(--u,var(--cobalt))}
+:is(.walker,.ms) .body{fill:var(--cobalt)}
+:is(.walker,.ms) .scarf{fill:var(--sun)}
+.walker{pointer-events:none}
+.walker .bob{animation:bob 2.6s ease-in-out infinite}
+.walker.go .bob{animation:none}
+.walker .eyes{animation:blink 5s infinite;transform-box:fill-box;transform-origin:center}
+@keyframes bob{50%{transform:translateY(-2px)}}
+@keyframes blink{0%,95%,100%{transform:none}97%{transform:scaleY(.15)}}
 .cg-cap{font-size:14px!important;margin-top:4px!important}
 .st{scroll-margin-top:84px}
 .box{border:1px solid var(--rule);border-radius:14px;padding:16px 18px}
@@ -108,23 +121,24 @@ button{font:inherit;color:inherit}
 /* the course line */
 .line{list-style:none;margin:0;padding:0}
 .st{position:relative;padding:0 0 26px 68px}
-.st::before{content:"";position:absolute;left:25px;top:0;bottom:0;width:8px;background:linear-gradient(var(--cobalt) var(--fill,0%),var(--ahead) var(--fill,0%))}
+.st::before{content:"";position:absolute;left:25px;top:0;bottom:0;width:8px;background:linear-gradient(var(--u) var(--fill,0%),var(--ahead) var(--fill,0%))}
 .st:last-child::before{bottom:auto;height:26px}
 .st:first-child::before{top:26px}
 .ring{position:absolute;left:5px;top:4px;width:48px;height:48px;border-radius:50%;background:var(--vfill);border:7px solid var(--ahead);display:grid;place-items:center;font-family:var(--title);font-weight:800;font-size:17px;z-index:1}
-.st.walked .ring,.st.here .ring{border-color:var(--cobalt)}
+.st.walked .ring{background:var(--u);border-color:var(--u);color:var(--u-on)}
+.st.here .ring{border-color:var(--u)}
 .st .head{padding-top:6px}
 .st .ref{font-size:14px;color:var(--soft);margin-top:4px}
 .st.later .head h3{color:var(--soft)}
 .stops{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
 .stop{position:relative}
 .stop::before{content:"";position:absolute;left:-49px;top:17px;width:22px;height:22px;border-radius:50%;background:var(--vfill);border:5px solid var(--ahead);z-index:1}
-.stop.done::before{background:var(--cobalt);border-color:var(--cobalt);content:"\2713";display:grid;place-items:center;color:var(--cobalt-ink);font:800 12px/1 var(--title)}
-.stop.done a{background:var(--cobalt-tint)}
-.stop.done .s{color:var(--cobalt);font-weight:700}
-.stop.here::before{border-color:var(--cobalt);box-shadow:0 0 0 5px var(--sun)}
+.stop.done::before{background:var(--u);border-color:var(--u);content:"\2713";display:grid;place-items:center;color:var(--u-on);font:800 12px/1 var(--title)}
+.stop.done a{background:color-mix(in srgb,var(--u) 12%,var(--bg))}
+.stop.done .s{color:var(--ink);font-weight:700}
+.stop.here::before{border-color:var(--u);box-shadow:0 0 0 5px var(--sun)}
 .stop a,.stop div{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:56px;padding:8px 14px;border-radius:12px;background:var(--card);color:var(--ink);text-decoration:none}
-.stop a:hover{outline:2px solid var(--cobalt)}
+.stop a:hover{outline:2px solid var(--u,var(--cobalt))}
 .stop .t{font-weight:700}
 .stop .s{font-size:14px;color:var(--soft);white-space:nowrap}
 .stop.locked div{background:transparent;border:1px dashed var(--rule);color:var(--soft)}
@@ -138,12 +152,12 @@ button{font:inherit;color:inherit}
 
 /* lesson screen */
 .lesson{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%}
-.lbar{display:flex;align-items:center;gap:14px;padding:10px max(4vw,16px);border-bottom:1px solid var(--rule)}
+.lbar{display:flex;align-items:center;gap:14px;padding:10px max(4vw,16px);border-bottom:1px solid var(--rule);box-shadow:inset 0 5px 0 var(--u,transparent)}
 .x{width:44px;height:44px;border-radius:10px;border:0;background:none;color:var(--soft);font-size:26px;line-height:1;cursor:pointer;text-decoration:none;display:grid;place-items:center}
 .x:hover{background:var(--card);color:var(--ink)}
 .prog{flex:1;height:12px;border-radius:99px;background:var(--ahead);overflow:hidden}
 .lbar .step{font:700 15px var(--title);color:var(--ink);white-space:nowrap}
-.prog i{display:block;height:100%;background:var(--cobalt);border-radius:99px;transition:width .3s}
+.prog i{display:block;height:100%;background:var(--u,var(--cobalt));border-radius:99px;transition:width .3s}
 .scroller{overflow-y:auto}
 /* lessons are 880px wide so graphs can be drawn large; reading text keeps a comfortable line length */
 .stage{max-width:880px;margin:0 auto;padding:26px max(4vw,16px) 40px}
@@ -156,7 +170,7 @@ button{font:inherit;color:inherit}
 .prose li{margin-bottom:4px}
 .dots{display:flex;gap:6px;justify-content:center;margin-top:22px}
 .dots i{width:9px;height:9px;border-radius:50%;background:var(--rule)}
-.dots i.on{background:var(--cobalt);width:24px;border-radius:9px}
+.dots i.on{background:var(--u,var(--cobalt));width:24px;border-radius:9px}
 .hints{display:grid;gap:8px;margin-top:16px}
 .hint{background:var(--card);border-left:4px solid var(--sun);border-radius:8px;padding:10px 14px;font-size:16px}
 .abar{border-top:1px solid var(--rule);background:var(--bg)}
@@ -314,8 +328,31 @@ svg .vh:focus-visible{stroke:var(--sun);stroke-width:4}
 .cg.fin{margin:18px 0 4px}
 .cg .arc.grow{animation:ringfill 1.1s .25s ease-out both}
 @keyframes ringfill{from{stroke-dasharray:var(--from) 999}}
-.cg .pop .b{animation:unitpop .5s .3s ease-out both;transform-box:fill-box;transform-origin:center}
-@keyframes unitpop{from{transform:scale(.6);fill:var(--vfill)}}
+.stage.yay svg{animation:yay .8s ease-out}
+@keyframes yay{35%{filter:drop-shadow(0 0 7px var(--sun))}}
+/* a unit finished just now: once its ring has filled it bursts into its color */
+.cg .pop .b{animation:unitpop .6s 1.3s ease-out both;transform-box:fill-box;transform-origin:center}
+@keyframes unitpop{0%{fill:var(--vfill);stroke:var(--ahead)}1%{fill:var(--u);stroke:var(--u)}45%{transform:scale(1.3)}}
+.cg .pop text{animation:popink .01s 1.3s both}
+@keyframes popink{from{fill:var(--ink)}}
+.cg .burst{fill:none;stroke:var(--u);stroke-width:3;opacity:0;transform-box:fill-box;transform-origin:center;animation:burst .8s 1.3s ease-out both}
+@keyframes burst{0%{opacity:0}10%{opacity:.9;transform:scale(1.1)}100%{opacity:0;transform:scale(2.5)}}
+/* the milestone banner on the finish screen */
+.ms{--ms:var(--cobalt);--ms-on:var(--cobalt-ink);display:flex;gap:18px;align-items:center;text-align:left;max-width:600px;margin:0 auto 28px;padding:16px 20px;border-radius:18px;border:2px solid var(--ms);background:color-mix(in srgb,var(--ms) 12%,var(--bg));animation:msrise .55s var(--d,.2s) cubic-bezier(.2,1.3,.4,1) both}
+.ms.lv1{--ms:var(--u);--ms-on:var(--u-on)}
+.ms svg{flex:none;width:76px;height:76px;overflow:visible;animation:stamp .6s calc(var(--d,.2s) + .15s) cubic-bezier(.2,1.6,.4,1) both}
+.ms .disc{fill:var(--u)}
+.ms .dash{fill:none;stroke:var(--u-on);stroke-width:1.4;stroke-dasharray:3 3;opacity:.6}
+.ms svg text{font:800 26px var(--title);fill:var(--u-on);text-anchor:middle;dominant-baseline:central}
+.ms .plain{fill:var(--bg)}
+.ms .seg{fill:none;stroke-width:7}
+.ms .eb{display:inline-block;font:800 13px/1 var(--title);letter-spacing:.06em;text-transform:uppercase;background:var(--ms);color:var(--ms-on);padding:6px 10px 5px;border-radius:99px;margin-bottom:8px}
+.ms h2{margin-bottom:6px}
+.ms p{margin:0;color:var(--soft);font-size:16px}
+.stage .done h2.sub{font-size:20px}
+@keyframes msrise{from{opacity:0;transform:translateY(16px) scale(.96)}}
+@keyframes stamp{from{opacity:0;transform:scale(1.7) rotate(-14deg)}}
+.party{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
 .stage .done .trail{margin-top:22px}
 .stage .done .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:22px}
 .trail{display:flex;align-items:center;max-width:520px;margin:0 auto 10px}
@@ -347,8 +384,10 @@ svg .vh:focus-visible{stroke:var(--sun);stroke-width:4}
   .acts .btn.primary{flex:1}
   .lbar{gap:10px}
   .lbar .step{font-size:14px}
+  .ms{gap:14px;padding:14px}
+  .ms svg{width:60px;height:60px}
 }
-@media (prefers-reduced-motion:reduce){.prog i{transition:none}.fb .in,.cg .arc.grow,.cg .pop .b{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.prog i{transition:none}.fb .in,.cg .arc.grow,.cg .pop .b,.cg .pop text,.cg .burst,.walker .bob,.walker .eyes,.ms,.ms svg,.stage.yay svg{animation:none!important}}
 
 /* drag mode: crossing edges and touching vertices in red */
 svg .e.x{stroke:var(--red);stroke-width:4}
