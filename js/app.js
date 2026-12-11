@@ -12,6 +12,18 @@
   const nextLesson = () => allLessons.find(l => core(l) && written(l) && !S.isDone(l.id)) || null;
   const logo = `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 24 L16 8 L26 22 Z" fill="none" stroke="var(--ahead)" stroke-width="3" stroke-linejoin="round"/><path d="M6 24 L16 8 L26 22" fill="none" stroke="var(--cobalt)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="24" r="4" fill="var(--cobalt)"/><circle cx="16" cy="8" r="4" fill="var(--cobalt)"/><circle cx="26" cy="22" r="4.2" fill="var(--vfill)" stroke="var(--cobalt)" stroke-width="2.4"/></svg>`;
 
+  // Each unit has its own color (light, dark) for its vertex, its stretch of the route, its lessons and its celebrations.
+  // Brown stays the app's color for buttons. Numbers on a unit color are white or ink, whichever reads at 4.5:1.
+  const UNIT_COLORS = [['#4f7d2b', '#9cc46a'], ['#1d6e78', '#6cc0c7'], ['#7c4392', '#d6a8ea'], ['#b23a4c', '#f2909c'], ['#d39a12', '#ecbf4f'],
+    ['#2f55a4', '#8fa8e0'], ['#b84f14', '#f0955a'], ['#367d63', '#7cc7a9'], ['#a33d78', '#ec8fc2'], ['#b07a3c', '#d9a066'],
+    ['#5b4a9e', '#ada0ea'], ['#736e1a', '#cfc86a'], ['#2e7d9a', '#7cc4de']];
+  const lum = h => { const f = c => (c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; const [r, g, b] = [1, 3, 5].map(k => f(parseInt(h.slice(k, k + 2), 16))); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const unitVars = i => { const [l, d] = UNIT_COLORS[i % UNIT_COLORS.length]; return `--u:light-dark(${l},${d});--u-on:light-dark(${1.05 / (lum(l) + 0.05) >= 4.5 ? '#ffffff' : '#1a140e'},#13100d)`; };
+  const isDark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
+  const unitHex = i => UNIT_COLORS[i % UNIT_COLORS.length][isDark() ? 1 : 0];
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ease = p => p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2;
+
   // Each unit's state for the course graph: done, here (next stop), part (started), open or later (not written),
   // with f, the share of its lessons finished and d and t, the counts.
   function unitStates() {
@@ -53,7 +65,7 @@
         ? `<h1>${GW.esc(nxt.unit.title)}</h1><p>You are on unit ${nxt.unit.n} of ${C.units.length}, with ${lessonsLine}.</p>`
         : `<h1>You have walked the whole course</h1><p>${lessonsLine}. New lessons are added one unit at a time.</p>`;
 
-    const stations = C.units.map(u => {
+    const stations = C.units.map((u, ui) => {
       const ls = u.lessons || [], req = ls.filter(core);
       const d = req.filter(l => S.isDone(l.id)).length;
       // Colour the line only as far as the student has walked without gaps (optional lessons do not count).
@@ -70,7 +82,7 @@
         const status = done ? (GW.lessons[l.id].selfStudy ? 'Done' : `Done, ${m.done[l.id].pts}&nbsp;pts`) : isNext ? 'Next stop' : 'Open';
         return `<li class="stop ${done ? 'done' : ''} ${isNext ? 'here' : ''}${l.optional ? ' optional' : ''}"><a href="#lesson-${l.id}"><span class="t">${l.sec ? l.sec + ' ' : ''}${GW.esc(l.title)}${l.optional ? ' <span class="tag">Optional</span>' : ''}</span><span class="s">${status}</span></a></li>`;
       }).join('')}</ol>` : '';
-      return `<li class="${cls}" id="unit-${u.n}" style="--fill:${fill}%"><span class="ring" aria-hidden="true">${u.n}</span>
+      return `<li class="${cls}" id="unit-${u.n}" style="--fill:${fill}%;${unitVars(ui)}"><span class="ring" aria-hidden="true">${u.n}</span>
         <div class="head"><h3>${GW.esc(u.title)}</h3><div class="ref">Chapter ${u.n}${secs}</div>
         <p class="ref">${GW.esc(u.about)}</p></div>${stops}</li>`;
     }).join('');
@@ -90,7 +102,7 @@
       <main class="home">
         <div class="intro">${intro}
           <div class="cg" role="group" aria-label="The course as a graph: one vertex for each unit, ${doneCount} of ${writtenCount} lessons finished"></div>
-          <p class="cg-cap">${fresh ? `The course: ${C.units.length} units, one vertex each. Your walk through it will be drawn in brown.` : `Each vertex is a unit; its ring fills as you finish its lessons. Select one to jump to it.`}</p></div>
+          <p class="cg-cap">${fresh ? `The course: ${C.units.length} units, one vertex each. Your walker starts at unit 1 and moves along as you finish lessons.` : `Each vertex is a unit: its ring fills as you finish its lessons, and it lights up in its own color when the unit is done. Select one to jump to it.`}</p></div>
         <aside class="side">
           ${nextCard}
           <div class="box${m.missed.length ? '' : ' empty'}"><h3>Review</h3>${rev}</div>
@@ -121,7 +133,9 @@
           <p>Source: <a href="https://github.com/KhalidOmer/graphwalk">github.com/KhalidOmer/graphwalk</a></p></section>
       </footer>`;
 
-    courseGraph(app.querySelector('.cg'), unitState);
+    // The walker stands on the next stop; with everything finished, at the end of the course.
+    const at = here ? C.units.findIndex(u => u.n === here) : doneCount ? C.units.length - 1 : 0;
+    courseGraph(app.querySelector('.cg'), unitState, {walker: {at, from: at}});
 
     const note = msg => { document.getElementById('ionote').textContent = msg; };
     document.getElementById('export').addEventListener('click', async () => {
@@ -154,17 +168,55 @@
   }
 
   /* The course drawn as a graph, a strip of triangles like the logo: unit i is joined to units i+1 and i+2.
-     The zigzag i to i+1 is the route; the part already walked is brown. Each unit's ring fills as its lessons are
-     finished, and the next stop has a yellow halo. On a phone the strip folds into two rows (units 1-7, then 8-13). */
+     The zigzag i to i+1 is the route; the part already walked is brown. Each unit's ring fills in the unit's color as its
+     lessons are finished, and a finished unit is filled with its color. The next stop has a yellow halo and the walker
+     stands on it. On a phone the strip folds into two rows (units 1-7, then 8-13). */
   // opts.still: a picture only (no links to the units); opts.grow {i, from}: unit i's ring fills from the share `from`
-  // (the finish screen); opts.label: the text by the next stop.
-  let cgObserver = null;
+  // (the finish screen); opts.label: the text by the next stop; opts.walker {at, from, cheer}: the walker walks from
+  // unit `from` to unit `at` along the route, or with cheer, hops on the spot when the two are the same.
+  const walkerArt = `<line class="leg l" x1="-3" y1="-8" x2="-4" y2="0"/><line class="leg r" x1="3" y1="-8" x2="4" y2="0"/>
+    <line class="pole" x1="8" y1="-18" x2="8" y2="-38"/><path class="flag" d="M8 -38 L19 -34 L8 -30 Z"/>
+    <circle class="body" cy="-17" r="10"/><rect class="scarf" x="-9" y="-12" width="18" height="4" rx="2"/>
+    <g class="eyes"><circle cx="-2.5" cy="-19" r="2.4" fill="#fff"/><circle cx="3.5" cy="-19" r="2.4" fill="#fff"/><circle cx="-1.8" cy="-19" r="1.2" fill="#1a140e"/><circle cx="4.2" cy="-19" r="1.2" fill="#1a140e"/></g>`;
+  // The walker stands on the next stop; with every lesson finished, on the last unit.
+  const walkerAt = st => { const h = st.findIndex(u => u.s === 'here'); return h >= 0 ? h : st.length - 1; };
+  const WALK = {delay: 1350, edge: 560, cheer: 900};   // ms: after the ring fills, per edge walked, two hops on the spot
+  let cgObserver = null, cgFrame = 0;
   function courseGraph(box, state, opts = {}) {
     if (cgObserver) cgObserver.disconnect();
+    cancelAnimationFrame(cgFrame);
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     box.appendChild(svg);
     const n = state.length;
     const word = {done: 'finished', here: 'next stop', part: 'started', open: 'not started', later: 'not written yet'};
+    const wk = opts.walker;
+    const path = wk ? Array.from({length: Math.abs(wk.at - wk.from) + 1}, (_, j) => wk.from + Math.sign(wk.at - wk.from) * j) : [];
+    const moves = wk && !calm() && (path.length > 1 || wk.cheer);
+    const end = !moves ? 0 : WALK.delay + (path.length > 1 ? WALK.edge * (path.length - 1) : WALK.cheer);
+    let geo = null, walker = null, flagAt = -1, t0 = 0;
+
+    // Puts the walker where it is t ms after the graph appeared; returns true once it has arrived.
+    const place = t => {
+      const {P, r} = geo, feet = i => { const [x, y] = P(i); return [x, y - r - 5]; };
+      let [x, y] = feet(path[path.length - 1]), at = path[path.length - 1], sw = 0, go = false;
+      if (moves && t < end) {
+        const u = (t - WALK.delay) / (path.length > 1 ? WALK.edge : WALK.cheer);
+        if (u <= 0) { [x, y] = feet(path[0]); at = path[0]; }
+        else if (path.length > 1) {
+          const e = Math.floor(u), p = u - e, [ax, ay] = feet(path[e]), [bx, by] = feet(path[e + 1]);
+          x = ax + (bx - ax) * p; y = ay + (by - ay) * p - 1.2 * r * Math.sin(Math.PI * p);
+          sw = 3 * Math.sin(p * Math.PI * 4); at = path[p < 0.5 ? e : e + 1]; go = true;
+        } else { y -= 0.7 * r * Math.abs(Math.sin(u * 2 * Math.PI)); go = true; }
+      }
+      walker.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+      walker.classList.toggle('go', go);
+      const [l, rt] = walker.querySelectorAll('.leg');
+      l.setAttribute('x2', (-4 + sw).toFixed(1)); rt.setAttribute('x2', (4 - sw).toFixed(1));
+      if (at !== flagAt) { flagAt = at; walker.setAttribute('style', unitVars(at)); }
+      return !moves || t >= end;
+    };
+    const tick = now => { if (!box.isConnected) return; if (!place(now - t0)) cgFrame = requestAnimationFrame(tick); };
+
     const draw = () => {
       const W = box.clientWidth;
       if (!W) return;
@@ -172,11 +224,13 @@
       const r = narrow ? 15 : 22, dy = narrow ? 50 : 72, px = r + 8, gap = 2 * r + 46;
       const step = (W - 2 * px) / (k - 1);
       const strip = i => Math.floor(i / k);
+      // Room above the top row for the walker, when it stands or walks there.
+      const ws = narrow ? 0.78 : 1.1, top = path.some(i => i < k && i % 2 === 0) ? Math.ceil(12 + 38 * ws) : 32;
       const P = i => {
         const s = strip(i), j = i - s * k, col = s % 2 ? k - 1 - j : j;
-        return [px + col * step, 32 + r + s * (dy + gap) + (j % 2 ? dy : 0)];
+        return [px + col * step, top + r + s * (dy + gap) + (j % 2 ? dy : 0)];
       };
-      const H = 32 + r + (rows - 1) * (dy + gap) + dy + r + 32;
+      const H = top + r + (rows - 1) * (dy + gap) + dy + r + 32;
       box.style.height = H + 'px';
       svg.classList.toggle('big', !narrow);
       const st = i => state[i].s;
@@ -187,21 +241,35 @@
       C.units.forEach((u, i) => {
         const [x, y] = P(i), {s, f} = state[i], c = 2 * Math.PI * r;
         const part = s !== 'done' && f > 0 ? `, ${Math.round(100 * f)}% of its lessons finished` : '';
-        const grow = opts.grow && opts.grow.i === i;
+        const grow = opts.grow && opts.grow.i === i, pop = grow && s === 'done';
         const link = opts.still ? 'aria-hidden="true"' : `tabindex="0" role="link" aria-label="Unit ${u.n}, ${GW.esc(u.title)}, ${word[s]}${part}"`;
-        out += `<g class="u ${s}${grow && s === 'done' ? ' pop' : ''}" data-n="${u.n}" ${link}><title>${GW.esc(u.title)}</title>
-          ${s === 'here' ? `<circle class="halo" cx="${x}" cy="${y}" r="${r + 8}"/>` : ''}<circle class="b" cx="${x}" cy="${y}" r="${r}"/>
-          ${part ? `<circle class="arc${grow ? ' grow' : ''}" cx="${x}" cy="${y}" r="${r}" stroke-dasharray="${(f * c).toFixed(1)} ${c.toFixed(1)}"${grow ? ` style="--from:${(opts.grow.from * c).toFixed(1)}px"` : ''} transform="rotate(-90 ${x} ${y})"/>` : ''}
-          <text x="${x}" y="${y + 1}">${u.n}</text></g>`;
+        // A unit finished just now: its ring fills all the way round, then it bursts into its color.
+        const arc = part || pop ? `<circle class="arc${grow ? ' grow' : ''}" cx="${x}" cy="${y}" r="${r}" stroke-dasharray="${((pop ? 1 : f) * c).toFixed(1)} ${c.toFixed(1)}"${grow ? ` style="--from:${(opts.grow.from * c).toFixed(1)}px"` : ''} transform="rotate(-90 ${x} ${y})"/>` : '';
+        out += `<g class="u ${s}${pop ? ' pop' : ''}" data-n="${u.n}" style="${unitVars(i)}" ${link}><title>${GW.esc(u.title)}</title>
+          ${s === 'here' ? `<circle class="halo" cx="${x}" cy="${y}" r="${r + 8}"/>` : ''}${pop ? `<circle class="burst" cx="${x}" cy="${y}" r="${r}"/>` : ''}<circle class="b" cx="${x}" cy="${y}" r="${r}"/>
+          ${arc}<text x="${x}" y="${y + 1}">${u.n}</text></g>`;
       });
       const h = state.findIndex(u => u.s === 'here');
       if (h >= 0) {
-        const [x, y] = P(h), below = (h - strip(h) * k) % 2, anchor = x < W * 0.15 ? 'start' : x > W * 0.85 ? 'end' : 'middle';
-        out += `<text class="lab" text-anchor="${anchor}" x="${anchor === 'start' ? x - r : anchor === 'end' ? x + r : x}" y="${below ? y + r + 26 : y - r - 16}">${GW.esc(opts.label || 'You are here')}</text>`;
+        const [x, y] = P(h), below = (h - strip(h) * k) % 2, text = GW.esc(opts.label || 'You are here');
+        if (wk && !below) {
+          // The walker stands above this unit, so the label goes beside it.
+          const right = x < W * 0.7;
+          out += `<text class="lab" text-anchor="${right ? 'start' : 'end'}" x="${right ? x + 28 * ws : x - 15 * ws}" y="${y - r - 5 - 12 * ws}">${text}</text>`;
+        } else {
+          const anchor = x < W * 0.15 ? 'start' : x > W * 0.85 ? 'end' : 'middle';
+          out += `<text class="lab" text-anchor="${anchor}" x="${anchor === 'start' ? x - r : anchor === 'end' ? x + r : x}" y="${below ? y + r + 26 : y - r - 16}">${text}</text>`;
+        }
       }
+      if (wk) out += `<g class="walker" aria-hidden="true"><g class="bob"><g transform="scale(${ws})">${walkerArt}</g></g></g>`;
       svg.innerHTML = out;
+      geo = {P, r};
+      if (!wk) return;
+      walker = svg.querySelector('.walker'); flagAt = -1;
+      if (!t0) { t0 = performance.now(); if (moves) cgFrame = requestAnimationFrame(tick); }
+      place(performance.now() - t0);
     };
-    const jump = g => { const li = document.getElementById('unit-' + g.dataset.n); if (li) li.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); };
+    const jump = g => { const li = document.getElementById('unit-' + g.dataset.n); if (li) li.scrollIntoView({behavior: calm() ? 'auto' : 'smooth'}); };
     if (!opts.still) {
       svg.addEventListener('click', e => { const g = e.target.closest('.u'); if (g) jump(g); });
       svg.addEventListener('keydown', e => { const g = e.target.closest('.u'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); jump(g); } });
@@ -210,6 +278,63 @@
     let lastW = 0;
     cgObserver = new ResizeObserver(() => { if (box.clientWidth !== lastW) { lastW = box.clientWidth; draw(); } });
     cgObserver.observe(box);
+  }
+
+  /* Celebrations, bigger for bigger moments: 0 first lesson, 1 unit finished, 2 halfway, 3 the whole course.
+     Confetti of tiny graphs (an edge, a triangle, a square, a star, K4) in the unit colors bursts from `from`, an element.
+     It lasts about three seconds; a click, a key or leaving the page ends it at once. Off when motion is reduced. */
+  const confettiShapes = [
+    [[[-5, 0], [5, 0]], [[0, 1]]],
+    [[[0, -5.5], [-5, 3], [5, 3]], [[0, 1], [1, 2], [2, 0]]],
+    [[[-4, -4], [4, -4], [4, 4], [-4, 4]], [[0, 1], [1, 2], [2, 3], [3, 0]]],
+    [[[0, 0], [0, -6], [5.2, 3], [-5.2, 3]], [[0, 1], [0, 2], [0, 3]]],
+    [[[-4, -4], [4, -4], [4, 4], [-4, 4]], [[0, 1], [1, 2], [2, 3], [3, 0], [0, 2], [1, 3]]]
+  ];
+  function celebrate(level, from) {
+    if (calm() || !from || !from.isConnected) return;
+    const cv = document.createElement('canvas'), dpr = Math.min(2, devicePixelRatio || 1);
+    const W = innerWidth, H = innerHeight;
+    cv.className = 'party'; cv.setAttribute('aria-hidden', 'true');
+    cv.width = W * dpr; cv.height = H * dpr;
+    document.body.appendChild(cv);
+    const g = cv.getContext('2d'); g.scale(dpr, dpr);
+    const colors = UNIT_COLORS.map((_, i) => unitHex(i));
+    const b = from.getBoundingClientRect(), ox = b.left + b.width / 2, oy = b.top + b.height / 2;
+    const v0 = Math.min(1.25, Math.max(0.8, H / 800));
+    const bits = [];
+    const add = (x, y, a, v, delay) => bits.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, rot: Math.random() * 6.3, vr: (Math.random() - 0.5) * 0.3,
+      shape: confettiShapes[Math.floor(Math.random() * confettiShapes.length)], color: colors[Math.floor(Math.random() * colors.length)], size: 1.1 + Math.random() * 0.8, delay});
+    for (let j = 0; j < [36, 70, 90, 120][level]; j++) add(ox, oy, -Math.PI * (0.1 + 0.8 * Math.random()), v0 * (5 + Math.random() * (6 + 2 * level)), 0);
+    if (level >= 2) for (let j = 0; j < (level === 3 ? 110 : 60); j++) add(Math.random() * W, -20, Math.PI * (0.35 + 0.3 * Math.random()), 1 + Math.random() * 3, 350 + Math.random() * 900);
+    const t0 = performance.now(), life = level >= 2 ? 4200 : 3200;
+    let last = t0, stopAt = 0, frame = 0;
+    const stop = () => { if (!stopAt) stopAt = performance.now(); };
+    const off = () => { cancelAnimationFrame(frame); cv.remove(); removeEventListener('pointerdown', stop); removeEventListener('keydown', stop); removeEventListener('hashchange', off); };
+    addEventListener('pointerdown', stop); addEventListener('keydown', stop); addEventListener('hashchange', off);
+    const tick = now => {
+      const dt = Math.min(3, (now - last) / 16.7), age = now - t0;
+      last = now;
+      const fade = stopAt ? 1 - (now - stopAt) / 250 : Math.min(1, (life - age) / 600);
+      if (fade <= 0) { off(); return; }
+      g.clearRect(0, 0, W, H);
+      g.globalAlpha = fade; g.lineWidth = 1.8; g.lineCap = 'round';
+      let live = 0;
+      for (const p of bits) {
+        if (age < p.delay) { live++; continue; }
+        p.vy += 0.17 * dt; p.vx *= 0.99 ** dt; p.vy *= 0.995 ** dt;
+        p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+        if (p.y > H + 30) continue;
+        live++;
+        const [pts, edges] = p.shape, c = Math.cos(p.rot) * p.size, s = Math.sin(p.rot) * p.size;
+        const q = pts.map(([x, y]) => [p.x + x * c - y * s, p.y + x * s + y * c]);
+        g.strokeStyle = g.fillStyle = p.color;
+        g.beginPath(); for (const [i, j] of edges) { g.moveTo(...q[i]); g.lineTo(...q[j]); } g.stroke();
+        for (const [x, y] of q) { g.beginPath(); g.arc(x, y, 1.6 * p.size, 0, 6.3); g.fill(); }
+      }
+      if (!live) { off(); return; }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
   }
 
   /* ---------- lesson and review player ---------- */
@@ -221,7 +346,7 @@
     let i = 0, pts = 0, firstTry = 0;
     const marks = [];
 
-    app.innerHTML = `<div class="lesson">
+    app.innerHTML = `<div class="lesson"${cfg.unit >= 0 ? ` style="${unitVars(cfg.unit)}"` : ''}>
       <div class="lbar"><a class="x" href="#home" aria-label="Leave the lesson">&times;</a><div class="prog" role="progressbar" aria-label="Lesson progress"><i></i></div><span class="step"></span><span class="chip"><b id="pts">0</b> pts</span></div>
       <div class="scroller"><div class="stage" tabindex="-1"></div></div>
       <div class="abar"><div class="fb" aria-live="polite"><div class="in"></div></div><div class="acts"></div></div>
@@ -243,6 +368,7 @@
     function go(n) {
       i = n;
       hideFeedback();
+      stage.classList.remove('yay');
       acts.innerHTML = '';
       stage.innerHTML = '';
       bar.style.width = Math.round(100 * i / (steps.length - 1)) + '%';
@@ -332,6 +458,7 @@
           if (cfg.review || clean) S.unmiss(s.lessonId, ex.id);
           const gained = cfg.review ? 5 : clean ? 10 : 5;
           feedback('ok', clean ? 'Correct' : 'Correct, well done for sticking with it', ex.explain);
+          stage.classList.add('yay');   // the graph just solved glows for a moment
           settle(gained);
           return;
         }
@@ -367,33 +494,39 @@
       stepEl.textContent = '';
       const best = nEx * (cfg.review ? 5 : 10);
       cfg.onDone && cfg.onDone(pts);
-      if (cfg.selfStudy) {
-        stage.innerHTML = `<div class="done"><h2>${GW.esc(cfg.doneTitle || 'Done')}</h2>
-          <p class="ref" style="margin-top:10px">Your draft is saved in this browser, so you can come back and improve it.</p><div class="row"></div></div>`;
-        const row0 = stage.querySelector('.row');
-        const a0 = document.createElement('a'); a0.className = 'btn primary'; a0.href = '#home'; a0.textContent = 'Back to the course map';
-        row0.appendChild(a0);
-        bar.style.width = '100%';
-        return;
-      }
-      const trail = marks.map(k => `<i class="${k}"></i>`).join('<b></b>');
-      // After a lesson, the course graph shows this lesson's step: its unit's ring fills from where it was.
+      const ms = cfg.milestone ? cfg.milestone() : null;
+      // After a lesson, the course graph shows this lesson's step: its unit's ring fills from where it was, and the walker
+      // walks on or hops on the spot.
       const g = cfg.graph ? cfg.graph() : null;
       const where = g ? (() => { const u = C.units[g.grow.i], st = g.state[g.grow.i];
         return st.s === 'done' ? `Unit ${u.n}, ${GW.esc(u.title)}, is finished.` : `Unit ${u.n}, ${GW.esc(u.title)}: ${st.d} of ${st.t} lessons finished.`; })() : '';
-      stage.innerHTML = `<div class="done">
-        <h2>${GW.esc(cfg.doneTitle || 'Lesson complete')}</h2>
-        <p class="score"><b>${pts}</b> of ${best} points. ${firstTry} of ${nEx} answered on the first try without hints.</p>
-        ${g ? `<div class="cg fin"></div><p class="ref">${where}</p>` : ''}
-        <div class="trail" aria-hidden="true">${trail}</div>
-        <p class="legend">Each stop is one exercise. Filled: first try with no hints. Open: solved after a retry or a hint. Dashed: solution shown.</p>
-        <div class="row"></div></div>`;
-      if (g) courseGraph(stage.querySelector('.cg'), g.state, {still: true, grow: g.grow, label: 'Next'});
+      const graph = g ? `<div class="cg fin"></div><p class="ref">${where}</p>` : '';
+      // A write-it-yourself lesson's title says "Unit N complete": true only once the unit's other lessons are done too,
+      // and then the unit's banner says it already.
+      const unitDone = g && g.state[g.grow.i].s === 'done';
+      const title = cfg.selfStudy && g && !unitDone ? 'Done' : cfg.doneTitle || (cfg.selfStudy ? 'Done' : 'Lesson complete');
+      const top = `${ms ? banner(ms, !!g) : ''}${cfg.selfStudy && ms && ms.level >= 1 ? '' : `<h2${ms ? ' class="sub"' : ''}>${GW.esc(title)}</h2>`}`;
+      if (cfg.selfStudy) {
+        stage.innerHTML = `<div class="done">${top}
+          <p class="ref" style="margin-top:10px">Your draft is saved in this browser, so you can come back and improve it.</p>${graph}<div class="row"></div></div>`;
+      } else {
+        const trail = marks.map(k => `<i class="${k}"></i>`).join('<b></b>');
+        stage.innerHTML = `<div class="done">${top}
+          <p class="score"><b>${pts}</b> of ${best} points. ${firstTry} of ${nEx} answered on the first try without hints.</p>
+          ${graph}
+          <div class="trail" aria-hidden="true">${trail}</div>
+          <p class="legend">Each stop is one exercise. Filled: first try with no hints. Open: solved after a retry or a hint. Dashed: solution shown.</p>
+          <div class="row"></div></div>`;
+      }
+      if (g) courseGraph(stage.querySelector('.cg'), g.state, {still: true, grow: g.grow, walker: g.walker, label: 'Next'});
+      // With a course graph, the confetti waits for the unit's ring to fill, then bursts from the unit.
+      if (ms) setTimeout(() => celebrate(ms.level, g ? stage.querySelector(`.cg .u[data-n="${C.units[g.grow.i].n}"] .b`) : stage.querySelector('.ms svg')), g ? WALK.delay : 200);
       const row = stage.querySelector('.row');
       const a = document.createElement('a'); a.className = 'btn ghost'; a.href = '#home'; a.textContent = 'Back to the course map';
       row.appendChild(a);
       if (!cfg.review && S.get().missed.length) { const v = document.createElement('a'); v.className = 'btn ghost'; v.href = '#review'; v.textContent = 'Practice the ones you missed'; row.appendChild(v); }
       if (cfg.next) { const b = document.createElement('a'); b.className = 'btn primary'; b.href = '#lesson-' + cfg.next.id; b.textContent = 'Next: ' + (cfg.next.sec ? cfg.next.sec + ' ' : '') + cfg.next.title; row.appendChild(b); }
+      else if (!row.querySelector('.primary')) a.className = 'btn primary';
       bar.style.width = '100%';
     }
 
@@ -407,15 +540,50 @@
     const idx = allLessons.findIndex(l => l.id === id);
     const after = allLessons.slice(idx + 1).find(l => core(l) && written(l));
     const ui = idx >= 0 ? C.units.indexOf(allLessons[idx].unit) : -1;
-    let from = 0;
+    let from = 0, before = null;
     player({
       steps: L.ideas.map(idea => ({kind: 'idea', idea})).concat(L.exercises.map(ex => ({kind: 'ex', ex, lessonId: id}))),
-      onDone: pts => { if (ui >= 0) from = unitStates()[ui].f; S.finish(id, pts); },
-      graph: ui >= 0 ? () => ({state: unitStates(), grow: {i: ui, from}}) : null,
+      unit: ui,
+      onDone: pts => {
+        before = {st: unitStates(), core: coreDone(), any: Object.keys(S.get().done).length, nxt: nextLesson()};
+        if (ui >= 0) from = before.st[ui].f;
+        S.finish(id, pts);
+      },
+      // The walker walks on from where it stood, or hops for joy if it stays on the same unit.
+      graph: ui >= 0 ? () => { const st = unitStates(); return {state: st, grow: {i: ui, from}, walker: {from: walkerAt(before.st), at: walkerAt(st), cheer: true}}; } : null,
+      milestone: () => milestone(before, ui),
       next: after || null,
       selfStudy: !!L.selfStudy,
       doneTitle: L.doneTitle || `Section ${L.sec} complete`
     });
+  }
+
+  /* The moments worth a celebration, from the progress before and after a lesson; the biggest one wins.
+     Repeating a lesson changes nothing, so it never celebrates twice. */
+  const totalCore = allLessons.filter(core).length;
+  const coreDone = () => allLessons.filter(l => core(l) && S.isDone(l.id)).length;
+  function milestone(b, ui) {
+    const st = unitStates(), done = coreDone(), u = ui >= 0 ? C.units[ui] : null, nxt = nextLesson();
+    const unitDone = u && b.st[ui].s !== 'done' && st[ui].s === 'done';
+    const next = nxt && nxt.unit !== u ? ` Next stop: unit ${nxt.unit.n}, ${GW.esc(nxt.unit.title)}.` : '';
+    if (b.nxt && !nxt) return {level: 3, i: ui, eyebrow: 'Course complete', title: 'You have walked the whole course', text: `All ${totalCore} lessons are finished, and every unit is lit up in its color.`};
+    if (b.core < totalCore / 2 && done >= totalCore / 2) return {level: 2, i: ui, eyebrow: 'Halfway', title: 'Halfway through the course', text: `${done} of ${totalCore} lessons finished${unitDone ? `, and unit ${u.n}, ${GW.esc(u.title)}, is complete` : ''}.${next}`};
+    if (unitDone) return {level: 1, i: ui, eyebrow: `Unit ${u.n} complete`, title: GW.esc(u.title), text: `All ${st[ui].t} of its lessons are finished.${next}`};
+    if (!b.any) return {level: 0, i: ui, eyebrow: 'Your first step', title: 'The walk has begun', text: 'You finished your first lesson. Each lesson moves you along the course graph, and a unit lights up in its own color once all its lessons are finished.'};
+    return null;
+  }
+  // The banner at the top of the finish screen. Its badge: the walker for a first step, the unit's color and number for a
+  // unit, and the walker inside a ring of all the unit colors (the finished ones lit) for halfway and the whole course.
+  function banner(ms, afterRing) {
+    const st = unitStates(), c = 2 * Math.PI * 25, seg = c / st.length;
+    const walker = `<g transform="translate(0 20) scale(1.15)">${walkerArt}</g>`;
+    const badge = ms.level === 1
+      ? `<circle r="31" class="disc"/><circle r="25.5" class="dash"/><text y="1">${C.units[ms.i].n}</text>`
+      : ms.level === 0 ? `<circle r="31" class="plain"/>${walker}`
+      : `<circle r="31" class="plain"/>${st.map((u, i) => `<circle r="25" class="seg" style="stroke:${u.s === 'done' ? unitHex(i) : 'var(--ahead)'}" stroke-dasharray="${(seg - 2.5).toFixed(2)} ${(c - seg + 2.5).toFixed(2)}" stroke-dashoffset="${(-i * seg).toFixed(2)}" transform="rotate(-90)"/>`).join('')}<g transform="translate(0 14) scale(.8)">${walkerArt}</g>`;
+    return `<div class="ms lv${ms.level}" style="${ms.i >= 0 ? unitVars(ms.i) + ';' : ''}--d:${afterRing ? WALK.delay / 1000 : 0.2}s">
+      <svg viewBox="-32 -32 64 64" aria-hidden="true">${badge}</svg>
+      <div><span class="eb">${ms.eyebrow}</span><h2>${ms.title}</h2><p>${ms.text}</p></div></div>`;
   }
 
   function review() {
