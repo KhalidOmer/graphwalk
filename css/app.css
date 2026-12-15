@@ -2,7 +2,7 @@
    IDEA    a metro line diagram: the course is one line, units are interchange stations,
            lessons are stops, and the part you have walked is coloured in
    PICTURE the course line on the home page; in lessons, the graph you work on, drawn large
-   COLOUR  white ground (deep ink at night), black ink, brown line (--cobalt keeps its old name), vermilion for corrections,
+   COLOUR  white ground (deep ink at night), black ink, blue line and buttons (--cobalt) with cool grays, vermilion for corrections,
            signal yellow only for "you are here"
    TYPE    Overpass (signage lettering) for titles + Atkinson Hyperlegible for reading; KaTeX for maths
    LAYOUT  laptop: line on the left, sticky "next stop" panel on the right;
@@ -10,20 +10,20 @@
 
 :root{
   color-scheme:light dark;
-  --bg:light-dark(#ffffff,#13100d);
-  --ink:light-dark(#121212,#efe9e2);
-  --soft:light-dark(#5e5348,#b5aa9d);
-  --card:light-dark(#f6f2ed,#1f1a15);
-  --rule:light-dark(#e7ded4,#362d24);
-  --cobalt:light-dark(#7b4a24,#d6a273);
-  --cobalt-ink:light-dark(#ffffff,#22150b);
-  --cobalt-tint:light-dark(#f4ebe2,#33251a);
+  --bg:light-dark(#ffffff,#0d1116);
+  --ink:light-dark(#121212,#e6ebf0);
+  --soft:light-dark(#4d5a67,#a7b3bf);
+  --card:light-dark(#f1f5f9,#171d24);
+  --rule:light-dark(#dce5ed,#29333d);
+  --cobalt:light-dark(#1a62a8,#7fb6f0);
+  --cobalt-ink:light-dark(#ffffff,#0a1a2a);
+  --cobalt-tint:light-dark(#e6f0fa,#16293c);
   --red:light-dark(#c23b2a,#ff8a72);
   --red-tint:light-dark(#fbe8e3,#3b201a);
   --sun:light-dark(#ffc400,#ffd23f);
-  --ahead:light-dark(#dacfc2,#41362b);
-  --edge:light-dark(#121212,#e3dbd1);
-  --vfill:light-dark(#ffffff,#13100d);
+  --ahead:light-dark(#c8d5e1,#35434f);
+  --edge:light-dark(#121212,#d9e1e9);
+  --vfill:light-dark(#ffffff,#0d1116);
   --title:"Overpass",system-ui,sans-serif;
   --text:"Atkinson Hyperlegible",system-ui,sans-serif;
 }
@@ -97,8 +97,8 @@ button{font:inherit;color:inherit}
 .cg .later text{fill:var(--soft)}
 .cg svg.big .u text{font-size:19px}
 .cg .lab{font:700 15px var(--title);fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
-/* the walker: a brown vertex with legs, a yellow scarf and a flag in the color of the unit it stands on */
-:is(.walker,.ms) :is(.leg,.pole){stroke:light-dark(#3a2414,#efe9e2);stroke-width:2.6;stroke-linecap:round}
+/* the walker: a blue vertex with legs, a yellow scarf and a flag in the color of the unit it stands on */
+:is(.walker,.ms) :is(.leg,.pole){stroke:light-dark(#12304f,#e6ebf0);stroke-width:2.6;stroke-linecap:round}
 :is(.walker,.ms) .pole{stroke-width:1.8}
 :is(.walker,.ms) .flag{fill:var(--u,var(--cobalt))}
 :is(.walker,.ms) .body{fill:var(--cobalt)}
@@ -267,7 +267,7 @@ svg.big .vl.sm{font-size:15px}
 svg.big .vl.num{font-size:19px}
 svg .v.sel+.vl{fill:var(--cobalt-ink)}
 svg .v.c1{fill:light-dark(#2f55a4,#7d9be2);stroke:light-dark(#2f55a4,#7d9be2)}   /* exercise color 1 is blue */
-svg .v.c1+.vl{fill:light-dark(#ffffff,#13100d)}
+svg .v.c1+.vl{fill:light-dark(#ffffff,#0d1116)}
 svg .v.c2{fill:light-dark(#e3a919,#ecbf4f);stroke:light-dark(#946a00,#ecbf4f)}
 svg .v.c2+.vl{fill:#1a140e}
 svg .v.c3{fill:light-dark(#4f7d2b,#b3d67c);stroke:light-dark(#3c6220,#b3d67c)}
@@ -275,7 +275,7 @@ svg .v.c4{fill:light-dark(#7c4392,#e2bdf0);stroke:light-dark(#622f76,#e2bdf0)}
 svg .v.c5{fill:light-dark(#1d6e78,#6cc0c7);stroke:light-dark(#135760,#6cc0c7)}
 svg .v.c6{fill:light-dark(#b23a4c,#f2909c);stroke:light-dark(#8e2b3a,#f2909c)}
 svg .v.c7{fill:light-dark(#c08a4a,#c58a50);stroke:light-dark(#96632f,#c58a50)}
-svg .v.c3+.vl,svg .v.c4+.vl,svg .v.c5+.vl,svg .v.c6+.vl{fill:light-dark(#ffffff,#13100d)}
+svg .v.c3+.vl,svg .v.c4+.vl,svg .v.c5+.vl,svg .v.c6+.vl{fill:light-dark(#ffffff,#0d1116)}
 svg .v.c7+.vl{fill:#1a140e}
 /* a selected vertex that also has a color keeps its color and gets a heavy ring */
 svg .v.sel.c1,svg .v.sel.c2,svg .v.sel.c3,svg .v.sel.c4,svg .v.sel.c5,svg .v.sel.c6,svg .v.sel.c7{stroke:var(--ink);stroke-width:5}

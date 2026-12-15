@@ -13,12 +13,12 @@
   const logo = `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 24 L16 8 L26 22 Z" fill="none" stroke="var(--ahead)" stroke-width="3" stroke-linejoin="round"/><path d="M6 24 L16 8 L26 22" fill="none" stroke="var(--cobalt)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="24" r="4" fill="var(--cobalt)"/><circle cx="16" cy="8" r="4" fill="var(--cobalt)"/><circle cx="26" cy="22" r="4.2" fill="var(--vfill)" stroke="var(--cobalt)" stroke-width="2.4"/></svg>`;
 
   // Each unit has its own color (light, dark) for its vertex, its stretch of the route, its lessons and its celebrations.
-  // Brown stays the app's color for buttons. Numbers on a unit color are white or ink, whichever reads at 4.5:1.
+  // Blue is the app's color for buttons and the walked route, so no unit has a color close to it. Numbers on a unit color are white or ink, whichever reads at 4.5:1.
   const UNIT_COLORS = [['#4f7d2b', '#9cc46a'], ['#1d6e78', '#6cc0c7'], ['#7c4392', '#d6a8ea'], ['#b23a4c', '#f2909c'], ['#d39a12', '#ecbf4f'],
-    ['#2f55a4', '#8fa8e0'], ['#b84f14', '#f0955a'], ['#367d63', '#7cc7a9'], ['#a33d78', '#ec8fc2'], ['#b07a3c', '#d9a066'],
+    ['#6b4433', '#c8a695'], ['#b84f14', '#f0955a'], ['#367d63', '#7cc7a9'], ['#a33d78', '#ec8fc2'], ['#b07a3c', '#d9a066'],
     ['#5b4a9e', '#ada0ea'], ['#736e1a', '#cfc86a'], ['#2e7d9a', '#7cc4de']];
   const lum = h => { const f = c => (c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; const [r, g, b] = [1, 3, 5].map(k => f(parseInt(h.slice(k, k + 2), 16))); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-  const unitVars = i => { const [l, d] = UNIT_COLORS[i % UNIT_COLORS.length]; return `--u:light-dark(${l},${d});--u-on:light-dark(${1.05 / (lum(l) + 0.05) >= 4.5 ? '#ffffff' : '#1a140e'},#13100d)`; };
+  const unitVars = i => { const [l, d] = UNIT_COLORS[i % UNIT_COLORS.length]; return `--u:light-dark(${l},${d});--u-on:light-dark(${1.05 / (lum(l) + 0.05) >= 4.5 ? '#ffffff' : '#1a140e'},#0d1116)`; };
   const isDark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
   const unitHex = i => UNIT_COLORS[i % UNIT_COLORS.length][isDark() ? 1 : 0];
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -171,7 +171,7 @@
   }
 
   /* The course drawn as a graph, a strip of triangles like the logo: unit i is joined to units i+1 and i+2.
-     The zigzag i to i+1 is the route; the part already walked is brown. Each unit's ring fills in the unit's color as its
+     The zigzag i to i+1 is the route; the part already walked is blue. Each unit's ring fills in the unit's color as its
      lessons are finished, and a finished unit is filled with its color. The next stop has a yellow halo and the walker
      stands on it. On a phone the strip folds into two rows (units 1-7, then 8-13). */
   // opts.still: a picture only (no links to the units); opts.grow {i, from}: unit i's ring fills from the share `from`
