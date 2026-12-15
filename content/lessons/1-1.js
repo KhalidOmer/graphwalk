@@ -7,8 +7,11 @@
   const H = {ratio: 0.5, vertices: [
     {id: 'u', x: 0.12, y: 0.1}, {id: 'v', x: 0.12, y: 0.9}, {id: 'w', x: 0.55, y: 0.5}, {id: 'x', x: 0.92, y: 0.5}
   ], edges: ['uv', 'uw', 'vw', 'wx']};
+  // The same drawing with four people in place of the letters (idea 1).
+  const WHO = {u: 'Uma', v: 'Vera', w: 'Walid', x: 'Xia'};
+  const PEOPLE = {...H, vertices: H.vertices.map(p => ({...p, label: '', who: WHO[p.id], side: p.x < 0.2 ? 'left' : 'below'}))};
 
-  // The same graph drawn two ways (idea 4).
+  // The same graph drawn two ways (idea 5).
   const sq = {w: [0.2, 0.12], x: [0.8, 0.12], y: [0.8, 0.88], z: [0.2, 0.88]};
   const K1 = {ratio: 0.75, vertices: Object.entries(sq).map(([id, [x, y]]) => ({id, x, y})), edges: ['wx', 'wy', 'xz', 'yz']};
   const K2 = {ratio: 0.75, vertices: [
@@ -48,6 +51,17 @@
     title: 'Graphs and Graph Models',
 
     ideas: [
+      {title: 'Who knows whom?',
+        body: r`
+          Uma, Vera and Walid all know each other. Xia is new here and knows only Walid.
+
+          We can draw this: a small circle for each person, and a line between two people when they know each other.`,
+        figures: [{graph: PEOPLE, walker: {at: 'u', path: ['w', 'x']}, alt: 'Four circles named Uma, Vera, Walid and Xia. Lines join Uma and Vera, Uma and Walid, Vera and Walid, and Walid and Xia. A little person, the walker, goes from Uma to Walid and then to Xia.'}],
+        after: r`
+          Uma has some news for Xia, but they do not know each other, so no line joins them. The little **walker** in the drawing takes the news along the lines instead: first to Walid, then on to Xia.
+
+          Things, and the connections between them: that is what graph theory is about. The walker stays with you for the whole course and marks how far you have come.`},
+
       {title: 'What is a graph?',
         body: r`
           A **graph** $G$ consists of a finite nonempty set $V(G)$ of objects called **vertices** and a set $E(G)$ of 2-element subsets of $V(G)$ called **edges**.
@@ -55,8 +69,11 @@
           We write the edge $\{u, v\}$ simply as $uv$. A set has no order, so $uv$ and $vu$ name the same edge.
 
           To draw a graph, we draw a small circle for each vertex and a line between two circles for each edge. Here is a graph $H$:`,
-        figures: [{graph: H, alt: 'Graph H with vertices u, v, w, x'}],
-        after: r`Here $V(H) = \{u, v, w, x\}$ and $E(H) = \{uv, uw, vw, wx\}$.`},
+        figures: [{graph: H, alt: 'Graph H with vertices u, v, w, x and edges uv, uw, vw, wx'}],
+        after: r`
+          Here $V(H) = \{u, v, w, x\}$ and $E(H) = \{uv, uw, vw, wx\}$.
+
+          This is the drawing of Uma, Vera, Walid and Xia again, with a letter for each name. The people are the vertices, and each pair of people who know each other is an edge.`},
 
       {title: 'Order and size',
         body: r`
@@ -71,7 +88,7 @@
           If $uv$ is an edge, then $u$ and $v$ are **adjacent** vertices, and the edge $uv$ **joins** $u$ and $v$. Two vertices that are not joined by an edge are **nonadjacent**.
 
           A vertex and an edge are **incident** when the vertex is one of the edge's two ends: both $u$ and $v$ are incident with $uv$. Two different edges that share a vertex, such as $uw$ and $wx$, are **adjacent edges**.`,
-        figures: [{graph: H, alt: 'Graph H again'}],
+        figures: [{graph: H, walker: {at: 'u'}, alt: 'Graph H again'}],
         after: r`In $H$, the vertex $w$ is adjacent to $u$, $v$ and $x$, while $u$ and $x$ are nonadjacent.`},
 
       {title: 'A drawing is not the graph',
@@ -88,7 +105,7 @@
         body: r`
           Many situations come down to *which pairs of things are related*. To build a **graph model**, decide what the vertices stand for and when two of them are joined. For example:
 
-          - people, joined when they know each other;
+          - people, joined when they know each other, as in our first drawing;
           - cities, joined when a direct road connects them;
           - courses, joined when some student takes both, so their exams must not be at the same time.
 

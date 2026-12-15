@@ -44,7 +44,7 @@
           From earlier units: it is 3-regular with 10 vertices and 15 edges; its girth is 5 and its diameter 2; it has 120 automorphisms (every permutation of $\{1, \dots, 5\}$ gives one); $\gamma = 3$, $\chi = 3$ and $\chi' = 4$; it is not planar; and it is not Hamiltonian.
 
           One more property: although it has no Hamiltonian cycle, **removing any one vertex leaves a Hamiltonian graph**. Graphs with this property are called **hypohamiltonian**, and the Petersen graph is the smallest one. In the drawing below, the vertex $12$ sits in the middle and the other nine lie on a 9-cycle (thick), so $P - 12$ is Hamiltonian; by symmetry the same holds for every vertex.`,
-        figures: [{graph: CYC9, caption: r`$12$ in the middle; the other nine vertices on a 9-cycle`, alt: 'The Petersen graph drawn with vertex 12 at the center joined to 34, 35 and 45, and the other nine vertices around a thick 9-cycle with three chords'}]},
+        figures: [{graph: {...CYC9, highlight: []}, walker: {at: NINE[0], path: NINE.slice(1).concat(NINE[0])}, caption: r`$12$ in the middle; the other nine vertices on a 9-cycle`, alt: 'The Petersen graph drawn with vertex 12 at the center joined to 34, 35 and 45, and the other nine vertices around a thick 9-cycle with three chords'}]},
 
       {title: 'Why it has no Hamiltonian cycle',
         body: r`

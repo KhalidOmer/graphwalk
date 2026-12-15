@@ -7,7 +7,7 @@
 
   // Idea 1: a pentagon u a b c v with w hanging from a. d(u, v) = 1 and D(u, v) = 4.
   const PENT = {ratio: 0.6, vertices: at([['u', 0.12, 0.3], ['a', 0.5, 0], ['b', 0.88, 0.3], ['c', 0.74, 1], ['v', 0.26, 1], ['w', 0.5, 0.45]]),
-    edges: ed('ua ab bc cv vu aw'), edgeClass: {'u-a': 1, 'a-b': 1, 'b-c': 1, 'c-v': 1}};
+    edges: ed('ua ab bc cv vu aw')};
   // Idea 3: a directed triangle.
   const TRI = {directed: true, square: true, ratio: 0.7, vertices: at([['u', 0, 0.85], ['v', 1, 0.85], ['w', 0.5, 0]]), edges: ['u>v', 'v>w', 'w>u']};
 
@@ -46,7 +46,7 @@
 
           - $D(u, v) = n - 1$ for every two vertices exactly when every two vertices are joined by a Hamiltonian path: $G$ is **Hamiltonian-connected**.
           - $D(u, v) = d(u, v)$ for every two vertices exactly when $G$ is a tree. You will put the proof in order.`,
-        figures: [{graph: PENT, caption: r`$d(u, v) = 1$, $D(u, v) = 4$`, alt: 'A pentagon u, a, b, c, v with the edge uv; the path u, a, b, c, v is thick; w hangs from a'}]},
+        figures: [{graph: PENT, walker: {at: 'u', path: ['a', 'b', 'c', 'v']}, caption: r`$d(u, v) = 1$, $D(u, v) = 4$`, alt: 'A pentagon u, a, b, c, v with the edge uv; w hangs from a; the walker goes the long way around, along the path u, a, b, c, v'}]},
 
       {title: 'Detour eccentricity and the detour center',
         body: r`
@@ -65,7 +65,7 @@
           Symmetry can be restored by going there and back. The **round-trip distance**
           $$\vec{d}(u, v) + \vec{d}(v, u)$$
           is symmetric, and adding the triangle inequalities for the two directions shows that it is a metric. In the directed triangle every round trip has length 3.`,
-        figures: [{graph: TRI, caption: r`$\vec{d}(u, v) = 1$ but $\vec{d}(v, u) = 2$`, alt: 'A directed triangle: arcs from u to v, from v to w and from w to u'}]}
+        figures: [{graph: TRI, walker: {at: 'v', path: ['w', 'u']}, caption: r`$\vec{d}(u, v) = 1$ but $\vec{d}(v, u) = 2$: from $v$ to $u$ the walker has to go through $w$.`, alt: 'A directed triangle: arcs from u to v, from v to w and from w to u; the walker goes from v through w to u'}]}
     ],
 
     exercises: [

@@ -76,7 +76,7 @@
           **Theorem 7.5.** A nontrivial connected graph has a strong orientation if and only if it has no bridge.
 
           Below is a strong orientation of a 6-cycle with one chord.`,
-        figures: [{graph: ORIENTED, caption: 'A strong orientation', alt: 'A 6-cycle a to f directed around, with the chord directed from d to a'}]}
+        figures: [{graph: ORIENTED, walker: {at: 'a', path: ['b', 'c', 'd', 'e', 'f', 'a']}, caption: 'A strong orientation: following the arrows, the walker reaches every vertex and comes back.', alt: 'A 6-cycle a to f directed around, with the chord directed from d to a; the walker goes all the way around'}]}
     ],
 
     exercises: [

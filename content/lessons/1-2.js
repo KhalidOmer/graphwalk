@@ -10,13 +10,11 @@
   const NS = sub(['p', 'q', 'r', 's'], ['pq', 'pr', 'qr', 'qs', 'rs']);
   const Nr = sub(['p', 'q', 's', 't'], ['pq', 'qs', 'st']);
 
-  // W: a graph with a highlighted walk for the walk cards.
+  // W: the graph on the two walk cards; the walker shows a path on one and a cycle on the other.
   const Wg = {ratio: 0.5, vertices: [
     {id: 'u', x: 0.04, y: 0.5}, {id: 'x', x: 0.3, y: 0.08}, {id: 'y', x: 0.3, y: 0.92},
     {id: 'z', x: 0.62, y: 0.5}, {id: 'v', x: 0.96, y: 0.5}
   ], edges: ['ux', 'uy', 'xy', 'xz', 'yz', 'zv']};
-  const Wpath = {...Wg, highlight: ['ux', 'xz', 'zv']};
-  const Wcyc = {...Wg, highlight: ['xy', 'yz', 'xz']};
 
   // Two components plus an isolated vertex would be three; this one has two.
   const D2 = {ratio: 0.45, vertices: [
@@ -68,14 +66,14 @@
           - A **path** is a walk that visits no vertex more than once.
 
           Every path is a trail, and every trail is a walk. Below, $u, x, z, v$ is a $u$–$v$ path of length 3. The walk $u, x, y, z, x, \dots$ is not a path, because it visits $x$ twice.`,
-        figures: [{graph: Wpath, caption: r`The $u$–$v$ path $u, x, z, v$`, alt: 'A graph with the path u, x, z, v highlighted'}]},
+        figures: [{graph: Wg, walker: {at: 'u', path: ['x', 'z', 'v']}, caption: r`The $u$–$v$ path $u, x, z, v$`, alt: 'A graph on u, x, y, z, v; the walker goes along the path u, x, z, v'}]},
 
       {title: 'Circuits and cycles',
         body: r`
           A walk is **closed** if it starts and ends at the same vertex. A **circuit** is a closed trail of length at least 3, and a **cycle** is a circuit that repeats no vertex except that it ends where it starts.
 
           A cycle of length $k$ is a **$k$-cycle**; it is **odd** or **even** according to $k$. Below, $x, y, z, x$ is a 3-cycle.`,
-        figures: [{graph: Wcyc, caption: r`The 3-cycle $x, y, z, x$`, alt: 'A graph with a triangle highlighted'}]},
+        figures: [{graph: Wg, walker: {at: 'x', path: ['y', 'z', 'x']}, caption: r`The 3-cycle $x, y, z, x$`, alt: 'The same graph; the walker goes around the triangle x, y, z and back to x'}]},
 
       {title: 'Connected graphs',
         body: r`
@@ -86,7 +84,7 @@
           **Theorem.** If $G$ contains a $u$–$v$ walk of length $\ell$, then $G$ contains a $u$–$v$ path of length at most $\ell$.
 
           The proof idea: take a shortest $u$–$v$ walk. If it visited some vertex twice, cutting out the loop between the two visits would give a shorter walk. You will put the full proof together in the practice.`,
-        figures: [{graph: D2, caption: 'A disconnected graph with two components', alt: 'Two triangles side by side'}]}
+        figures: [{graph: D2, walker: {at: 'a', path: ['b', 'c', 'a']}, caption: 'A disconnected graph with two components. However far the walker goes, it stays in its own component.', alt: 'Two triangles side by side, a, b, c and d, e, f; the walker goes around the first one'}]}
     ],
 
     exercises: [

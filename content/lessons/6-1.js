@@ -44,7 +44,8 @@
           In the 18th century the city of Königsberg had four land masses, joined by seven bridges. Could a walk cross every bridge exactly once and return to its start? In 1736 Euler showed that it could not.
 
           As a multigraph, each land mass is a vertex and each bridge is an edge. Every time a walk passes through a land mass, it arrives on one bridge and leaves on another, so it uses the bridges there in pairs. A closed walk crossing every bridge once would need an even number of bridges at every land mass. Here all four degrees are odd.`,
-        figures: [{graph: KONIG, caption: 'Königsberg: degrees 3, 3, 5, 3', alt: 'A multigraph on A, B, C, D with seven edges; C is joined twice to A and twice to B'}]},
+        figures: [{graph: KONIG, walker: {at: 'A', path: ['C', 'A', 'D', 'B', 'C', 'B'], stuck: true}, caption: 'Königsberg: degrees 3, 3, 5, 3', alt: 'A multigraph on A, B, C, D with seven edges; C is joined twice to A and twice to B. The walker crosses six of the bridges and gets stuck at B.'}],
+        after: r`The walker gives it a try. After six bridges it stands at $B$, where every bridge is already used, and the bridge $CD$ is still left.`},
 
       {title: 'Eulerian circuits and trails',
         body: r`
