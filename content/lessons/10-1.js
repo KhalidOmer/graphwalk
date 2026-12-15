@@ -11,9 +11,9 @@
   const at = (pos, label) => Object.entries(pos).map(([id, [x, y]]) => { const v = {id, x, y}; if (label !== undefined) v.label = label; return v; });
   const all = ids => ids.flatMap((a, i) => ids.slice(i + 1).map(b => [a, b]));
 
-  // Idea 1: K_4, a planar graph that needs 4 colors.
+  // Idea 2: K_4, a planar graph that needs 4 colors.
   const K4 = {square: true, ratio: 0.8, colorNums: true, vertices: at({a: [0.5, 0], b: [0, 1], c: [1, 1], d: [0.5, 0.64]}, ''), edges: all(['a', 'b', 'c', 'd']), colors: {a: 1, b: 2, c: 3, d: 4}};
-  // Idea 3: a Kempe chain (blue and yellow vertices joined through blue and yellow vertices).
+  // Idea 4: a Kempe chain (blue and yellow vertices joined through blue and yellow vertices).
   const grid = (() => {
     const ids = 'abcdefghijkl'.split(''), at2 = (r0, c) => ids[r0 * 4 + c], E = [];
     for (let r0 = 0; r0 < 3; r0++) for (let c = 0; c < 4; c++) {
@@ -34,12 +34,25 @@
   const W5 = {square: true, ratio: 0.85, vertices: [{id: 'c', x: 0.5, y: 0.53}].concat(ring(['1', '2', '3', '4', '5'], 0.5, -90).map(v => ({...v, label: ''}))),
     edges: ['c-1', 'c-2', 'c-3', 'c-4', 'c-5', '1-2', '2-3', '3-4', '4-5', '1-5']};
 
+  // Idea 1: five countries; three colors are enough, and the triangle abc needs three.
+  const MAP5 = {ratio: 0.5, vertices: [{id: 'a', x: 0.06, y: 0.9}, {id: 'b', x: 0.28, y: 0.1}, {id: 'c', x: 0.5, y: 0.9}, {id: 'd', x: 0.72, y: 0.1}, {id: 'e', x: 0.94, y: 0.9}],
+    edges: ['ab', 'ac', 'bc', 'bd', 'cd', 'ce', 'de'], colors: {a: 1, b: 2, c: 3, d: 1, e: 2}, colorNums: true};
+
   GW.addLesson({
     id: '10-1',
     sec: '10.1',
     title: 'The Four Color Problem',
 
     ideas: [
+      {title: 'Coloring a map',
+        body: r`
+          Vera is coloring a map of five countries, $a$ to $e$. Two countries that share a border need different colors, or the border is hard to see. Here each country is a circle, and a line joins two countries that share a border.`,
+        figures: [{graph: MAP5, alt: 'Five countries a to e. Lines join a and b, a and c, b and c, b and d, c and d, c and e, d and e. Countries a and d have color 1, b and e have color 2, and c has color 3.'}],
+        after: r`
+          Vera could take a new color for every country, five in all. But three are enough: $a$ and $d$ do not touch, so they can share a color, and so can $b$ and $e$. Two colors would be too few, because $a$, $b$ and $c$ all touch each other.
+
+          And a map with a hundred countries? Will it need many more colors? This question kept mathematicians busy for over a hundred years.`},
+
       {title: 'Maps and colorings',
         body: r`
           Can every map be colored with four colors so that neighboring countries get different colors? Countries are **neighbors** if they share a border line; countries that meet at a single point are not.

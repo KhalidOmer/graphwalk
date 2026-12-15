@@ -17,7 +17,7 @@
    spec.colors: {id: 1 to 7}; with spec.colorNums (and always in color mode with more than 2 colors) each colored vertex shows its color's number.
    spec.numbers: {id: number} vertex numbers in a figure, with the edge differences. spec.patterns: dash patterns for edge classes.
    A label 'u_1' is drawn as u with subscript 1.
-   A vertex with who: 'Uma' has that name written below it, or to its left with side: 'left'.
+   A vertex with who: 'Uma' has that name written below it, or on another side with side: 'left', 'right' or 'above'.
    spec.highlight: edges drawn highlighted in a figure. spec.weights: {edge: number} labels on the edges. spec.colors: {id: 1 or 2} colored vertices in a figure.
    A graph spec: {vertices:[{id,x,y,label?}], edges:['ab', 'a-b' or ['a','b']], ratio?:number}
    with x and y between 0 and 1. */
@@ -183,7 +183,7 @@ window.GW = window.GW || {};
       const gx = pts0.reduce((a, p) => a + p[0], 0) / pts0.length, gy = pts0.reduce((a, p) => a + p[1], 0) / pts0.length;
       // Group parallel links (same two vertices, either direction) so they can be spread out as curves.
       const groups = {};
-      const loopAng = {};
+      const loopAng = {}, names = [];
       L.forEach(l => { const g = [l.a, l.b].sort().join('|'); (groups[g] = groups[g] || []).push(l); });
       for (const g of Object.values(groups)) {
         g.forEach((l, j) => {
@@ -272,10 +272,15 @@ window.GW = window.GW || {};
           : num != null ? `<text class="vl n num" x="${x}" y="${y + 1}">${num}</text>`
           : sub && num == null ? `<text class="vl m" x="${x}" y="${y + 1}">${sub[1]}<tspan class="sb" dy="5">${sub[2]}</tspan></text>`
           : `<text class="vl ${isMath(lab) || (mode === 'contract' && /^[a-z]+$/i.test(lab)) ? 'm' : 'n'}${lab.length > 2 ? ' sm' : ''}" x="${x}" y="${y + 1}">${GW.esc(lab)}</text>`;
-        if (v.who) out += v.side === 'left' ? `<text class="who" text-anchor="end" x="${x - VR - 7}" y="${y + 1}">${GW.esc(v.who)}</text>` : `<text class="who" text-anchor="middle" x="${x}" y="${y + VR + 14}">${GW.esc(v.who)}</text>`;
+        if (v.who) {
+          const [dx, dy, anchor] = {left: [-VR - 7, 1, 'end'], right: [VR + 7, 1, 'start'], above: [0, -VR - 12, 'middle']}[v.side] || [0, VR + 14, 'middle'];
+          const long = v.who.length * (VR > 17 ? 10 : 8.5), x0 = x + dx - {start: 0, middle: long / 2, end: long}[anchor];
+          names.push({x0, x1: x0 + long, y: y + dy});     // roughly the room the name takes
+          out += `<text class="who" text-anchor="${anchor}" x="${x + dx}" y="${y + dy}">${GW.esc(v.who)}</text>`;
+        }
         if (cn && v.label !== '') out += `<g class="cn" aria-hidden="true"><circle cx="${x + VR - 2}" cy="${y - VR + 2}" r="9"/><text x="${x + VR - 2}" y="${y - VR + 2.5}">${cn}</text></g>`;
         const name = v.label != null ? String(v.label) : v.id;
-        const spoken = (sub ? sub[1] + ' ' + sub[2] : name || 'without a name') + (num != null ? ', number ' + num : '') + (col[v.id] && (mode === 'color' || cnum) ? ', color ' + col[v.id] + ' ' + GW.colorNames[col[v.id] - 1] : '');
+        const spoken = (sub ? sub[1] + ' ' + sub[2] : name || v.who || 'without a name') + (num != null ? ', number ' + num : '') + (col[v.id] && (mode === 'color' || cnum) ? ', color ' + col[v.id] + ' ' + GW.colorNames[col[v.id] - 1] : '');
         if (mode === 'vertices' || mode === 'build' || mode === 'walk' || mode === 'color' || mode === 'tap' || mode === 'label' || mode === 'drag' || (mode === 'contract' && action === 'delete') || (removing && removeWhat === 'vertices' && !keep.has(v.id))) {
           out += `<circle class="vh" data-k="v:${GW.esc(v.id)}" tabindex="0" role="button" aria-label="vertex ${GW.esc(spoken)}${sel.has(v.id) || pend === v.id ? ', selected' : ''}${mode === 'drag' ? ' (drag, or use the arrow keys)' : ''}" cx="${x}" cy="${y}" r="${Math.max(24, VR + 7)}"/>`;
         }
@@ -288,18 +293,19 @@ window.GW = window.GW || {};
         const angDiff = (a, b) => { const d = Math.abs(a - b) % (2 * Math.PI); return d > Math.PI ? 2 * Math.PI - d : d; };
         verts.forEach((v, j) => {
           const [x, y] = pts[j];
-          // Try 16 directions; prefer one far from this vertex's edges, then one pointing outward and inside the box.
+          // Try 16 directions; prefer one far from this vertex's edges, then one pointing outward, inside the box and off the names.
           const used = L.filter(l => l.a !== l.b && (l.a === v.id || l.b === v.id)).map(l => {
             const o = byId[l.a === v.id ? l.b : l.a]; const [ox, oy] = P(o); return Math.atan2(oy - y, ox - x);
           }).concat(loopAng[v.id] || []);
           const outward = Math.atan2(y - cy, x - cx);
+          const onName = (bx, by) => names.some(n => Math.abs(by - n.y) < 21 && bx > n.x0 - 13 && bx < n.x1 + 13);
           let best = null, bestScore = -Infinity;
           for (let t = 0; t < 16; t++) {
             const a = t * Math.PI / 8;
             const bx = x + Math.cos(a) * (VR + 12), by = y + Math.sin(a) * (VR + 12);
             const clear = used.length ? Math.min(...used.map(u => angDiff(a, u))) : Math.PI;
             const inside = bx >= 13 && bx <= W - 13 && by >= 13 && by <= H + head - 13;
-            const score = Math.min(clear, Math.PI / 2) * 2 - angDiff(a, outward) * 0.35 - (inside ? 0 : 5);
+            const score = Math.min(clear, Math.PI / 2) * 2 - angDiff(a, outward) * 0.35 - (inside ? 0 : 5) - (onName(bx, by) ? 5 : 0);
             if (score > bestScore) { bestScore = score; best = [bx, by]; }
           }
           const bx = Math.min(W - 13, Math.max(13, best[0])), by = Math.min(H + head - 13, Math.max(13, best[1]));

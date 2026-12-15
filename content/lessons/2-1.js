@@ -26,6 +26,17 @@
     title: 'The Degree of a Vertex',
 
     ideas: [
+      {title: 'Who knows the most people?',
+        body: r`
+          Here are the four people from Lesson 1.1 again. A line joins two people who know each other.
+
+          Each of them counts the people they know. Walid knows three people, and Xia knows only one. The yellow labels show all four numbers.`,
+        figures: [{graph: {...GW.friends, showDeg: true}, alt: 'Uma, Vera, Walid and Xia with the number of people each one knows: Uma 2, Vera 2, Walid 3, Xia 1'}],
+        after: r`
+          Now add the four numbers: $2 + 2 + 3 + 1 = 8$. But the drawing has only **four** lines. Where does the 8 come from?
+
+          Look at the line between Uma and Walid. Uma counted it, and Walid counted it too. Every line is counted twice, once at each end. Keep this in mind: the main theorem of this lesson says exactly that.`},
+
       {title: 'The degree of a vertex',
         body: r`
           The **degree** of a vertex $v$ in a graph $G$, written $\deg v$, is the number of edges incident with $v$. Each of those edges leads to a different neighbor, so $\deg v$ is also the number of vertices adjacent to $v$.

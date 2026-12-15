@@ -9,18 +9,18 @@
     return {id: String(id), x: 0.5 + rad * Math.cos(a), y: 0.5 + rad * Math.sin(a)};
   });
 
-  // Idea 1: ten towns on a ladder; the center is {c, h}.
+  // Idea 2: ten towns on a ladder; the center is {c, h}.
   const TOWNS = {ratio: 0.42, vertices: at([['a', 0, 0], ['b', 0.25, 0], ['c', 0.5, 0], ['d', 0.75, 0], ['e', 1, 0], ['f', 0, 1], ['g', 0.25, 1], ['h', 0.5, 1], ['i', 0.75, 1], ['j', 1, 1]]),
     edges: ed('ab bc cd de af bg ch fg gh hi ij')};
-  // Idea 2: P5, C6, K_{2,3}.
+  // Idea 3: P5, C6, K_{2,3}.
   const P5 = {ratio: 0.8, dots: true, vertices: [0, 1, 2, 3, 4].map(i => ({id: String(i), x: i / 4, y: 0.5, label: ''})), edges: [['0', '1'], ['1', '2'], ['2', '3'], ['3', '4']]};
   const C6 = {square: true, ratio: 0.8, dots: true, vertices: ring([0, 1, 2, 3, 4, 5]).map(v => ({...v, label: ''})), edges: [0, 1, 2, 3, 4, 5].map(i => [String(i), String((i + 1) % 6)])};
   const K23 = {ratio: 0.8, dots: true, vertices: at([['a', 0.25, 0, ''], ['b', 0.75, 0, ''], ['c', 0, 1, ''], ['d', 0.5, 1, ''], ['e', 1, 1, '']]),
     edges: ed('ac ad ae bc bd be')};
-  // Idea 3: H = the path xyz; u1, u2 are joined to all of H, and v1, v2 hang from them.
+  // Idea 4: H = the path xyz; u1, u2 are joined to all of H, and v1, v2 hang from them.
   const CEN = {ratio: 0.55, vertices: at([['v1', 0, 0.5, 'v_1'], ['u1', 0.25, 0.5, 'u_1'], ['x', 0.5, 0, 'x'], ['y', 0.5, 0.5, 'y'], ['z', 0.5, 1, 'z'], ['u2', 0.75, 0.5, 'u_2'], ['v2', 1, 0.5, 'v_2']]),
     edges: [['v1', 'u1'], ['u1', 'x'], ['u1', 'y'], ['u1', 'z'], ['x', 'y'], ['y', 'z'], ['u2', 'x'], ['u2', 'y'], ['u2', 'z'], ['u2', 'v2']], highlight: [['x', 'y'], ['y', 'z']]};
-  // Idea 4: a tree whose center is the single vertex c.
+  // Idea 5: a tree whose center is the single vertex c.
   const TREE9 = {ratio: 0.55, vertices: at([['a', 0, 0.15], ['b', 0.25, 0.3], ['h', 0.15, 0.85], ['c', 0.5, 0.45], ['d', 0.75, 0.3], ['e', 1, 0.15], ['i', 0.88, 0.75], ['f', 0.5, 0.75], ['g', 0.4, 1]]),
     edges: ed('ab bc cd de cf fg bh di')};
 
@@ -48,12 +48,27 @@
     return true;
   };
 
+  // Idea 1: six homes; from Walid's home w nobody is more than two streets away.
+  const HOMES = {ratio: 0.45, vertices: [
+    {id: 'u', x: 0.04, y: 0.3, label: '', who: 'Uma'}, {id: 'v', x: 0.27, y: 0.3, label: '', who: 'Vera'}, {id: 'w', x: 0.5, y: 0.3, label: '', who: 'Walid', side: 'above'},
+    {id: 'x', x: 0.73, y: 0.3, label: '', who: 'Xia'}, {id: 'y', x: 0.96, y: 0.3, label: '', who: 'Yara'}, {id: 'z', x: 0.5, y: 0.95, label: '', who: 'Zaki', side: 'right'}
+  ], edges: ['uv', 'vw', 'wx', 'xy', 'wz']};
+
   GW.addLesson({
     id: '12-1',
     sec: '12.1',
     title: 'The Center of a Graph',
 
     ideas: [
+      {title: 'Where shall we meet?',
+        body: r`
+          Six friends want to meet at one of their homes, and nobody should have to walk far. Each line is one street. Whose home is the best place?`,
+        figures: [{graph: HOMES, dist: 'plain', caption: 'Tap a home to see how many streets away the others are.', alt: 'The homes of Uma, Vera, Walid, Xia and Yara in a row, each joined to the next, and the home of Zaki joined to the home of Walid'}],
+        after: r`
+          If they meet at Uma's home, Yara has to walk four streets. At Walid's home, nobody walks more than two. Every other home is worse.
+
+          So Walid lives in the middle. In this lesson you will find the middle of any connected graph.`},
+
       {title: 'Eccentricity, radius and diameter',
         body: r`
           Recall from 5.1 that the **distance** $d(u, v)$ between two vertices of a connected graph is the length of a shortest $u$–$v$ path. Distance is a **metric**: $d(u, v) \ge 0$, with equality only when $u = v$; $d(u, v) = d(v, u)$; and the **triangle inequality** $d(u, w) \le d(u, v) + d(v, w)$ holds.
@@ -180,7 +195,7 @@
           if (A.adj(g, C[0], C[1])) return `The center is $${C[0]}$ and $${C[1]}$, but they are adjacent. They should not be.`;
           return true;
         },
-        hints: [r`Use the construction from Idea 3, with $H$ two vertices and no edge.`, r`Take $H = \{1, 4\}$. Join 2 and 6 to both 1 and 4, then hang 3 from 2 and 5 from 6.`],
+        hints: [r`Use the construction from Idea 4, with $H$ two vertices and no edge.`, r`Take $H = \{1, 4\}$. Join 2 and 6 to both 1 and 4, then hang 3 from 2 and 5 from 6.`],
         explain: r`With $H = \{1, 4\}$: vertices 2 and 6 are joined to 1 and 4, and 3 and 5 hang from 2 and 6. Then $e(1) = e(4) = 2$, $e(2) = e(6) = 3$ and $e(3) = e(5) = 4$, so the center is $\{1, 4\}$, two vertices with no edge between them.`},
 
       {id: 'tree-center', name: 'The center of a tree', type: 'pick', pick: 'vertices',

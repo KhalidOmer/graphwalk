@@ -10,13 +10,13 @@
   });
   const cyc = ids => ids.map((a, i) => [a, ids[(i + 1) % ids.length]]);
 
-  // Idea 1: two triangles joined by an edge, with a pendant edge. Bridges highlighted.
+  // Idea 2: two triangles joined by an edge, with a pendant edge. Bridges highlighted.
   const IDEA1 = {ratio: 0.42, vertices: [
     {id: 'a', x: 0, y: 0.05}, {id: 'b', x: 0, y: 0.95}, {id: 'c', x: 0.27, y: 0.5}, {id: 'd', x: 0.55, y: 0.5},
     {id: 'e', x: 0.8, y: 0.05}, {id: 'f', x: 0.8, y: 0.95}, {id: 'g', x: 1, y: 0.95}],
     edges: ['ab', 'bc', 'ac', 'cd', 'de', 'df', 'ef', 'fg'], highlight: ['cd', 'fg']};
 
-  // Idea 3: small examples, bridges highlighted.
+  // Idea 4: small examples, bridges highlighted.
   const dots = ids => ring(ids, 0.5, -90, '');
   const p4 = {square: true, ratio: 1, vertices: [{id: '1', x: 0, y: 0.5, label: ''}, {id: '2', x: 1 / 3, y: 0.5, label: ''}, {id: '3', x: 2 / 3, y: 0.5, label: ''}, {id: '4', x: 1, y: 0.5, label: ''}],
     edges: ['12', '23', '34'], highlight: ['12', '23', '34']};
@@ -39,12 +39,27 @@
     edges: ['ha', 'ab', 'ac', 'bc', 'cg', 'gd', 'de', 'df', 'ef']};
   const nEX6 = EX6.edges.length;
 
+  // Idea 1: a block of streets on each side of a river, joined by the bridge de.
+  const TOWN = {ratio: 0.45, vertices: [
+    {id: 'a', x: 0.04, y: 0.5, label: '', who: 'Home'}, {id: 'b', x: 0.2, y: 0.02, label: ''}, {id: 'c', x: 0.2, y: 0.98, label: ''}, {id: 'd', x: 0.36, y: 0.5, label: ''},
+    {id: 'e', x: 0.64, y: 0.5, label: ''}, {id: 'f', x: 0.8, y: 0.02, label: ''}, {id: 'g', x: 0.96, y: 0.65, label: '', who: 'School'}
+  ], edges: ['ab', 'ac', 'bd', 'cd', 'de', 'ef', 'eg', 'fg']};
+
   GW.addLesson({
     id: '4-1',
     sec: '4.1',
     title: 'Bridges',
 
     ideas: [
+      {title: 'One bridge over the river',
+        body: r`
+          Walid lives on one side of a river, and the school is on the other side. The circles are street corners, and the lines are streets. The line in the middle is the only bridge over the river.`,
+        figures: [{graph: TOWN, walker: {at: 'a', path: ['b', 'd', 'e', 'g']}, alt: 'Four street corners around a block on the left, one of them Home, and three around a block on the right, one of them School. One line, the bridge, joins the two sides. The walker goes from Home over the bridge to School.'}],
+        after: r`
+          Suppose one of the streets on either side is closed for repairs. Then there is always a way around. But if the bridge is closed, there is none: every way to school uses it.
+
+          Graph theory has borrowed the word. In this lesson you will find the bridges of a graph, even when there is no river in sight.`},
+
       {title: 'Bridges',
         body: r`
           For an edge $e$ of a graph $G$, the graph $G - e$ is obtained by deleting $e$ and keeping every vertex. An edge $e$ is a **bridge** of $G$ if $G - e$ has more components than $G$. For a connected graph, this means that $G - e$ is disconnected.

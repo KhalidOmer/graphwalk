@@ -108,6 +108,11 @@ GW.course = {
       ]}
   ]
 };
+// Four people who know each other (lesson 1.1). They come back in the openings of later units.
+GW.friends = {ratio: 0.5, vertices: [
+  {id: 'u', x: 0.12, y: 0.1, label: '', who: 'Uma', side: 'left'}, {id: 'v', x: 0.12, y: 0.9, label: '', who: 'Vera', side: 'left'},
+  {id: 'w', x: 0.55, y: 0.5, label: '', who: 'Walid'}, {id: 'x', x: 0.92, y: 0.5, label: '', who: 'Xia'}
+], edges: ['uv', 'uw', 'vw', 'wx']};
 GW.lessons = {};
 GW.addLesson = l => { GW.lessons[l.id] = l; };
 // Load every lesson listed above. Written while the page is still loading, so they all run, in order, before app.js.

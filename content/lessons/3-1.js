@@ -9,7 +9,7 @@
   const cyc = ids => ids.map((a, i) => [a, ids[(i + 1) % ids.length]]);
   const blank = vs => vs.map(v => ({...v, label: ''}));
 
-  // Idea 1: G and H have the same structure (a 4-cycle with one chord).
+  // Idea 2: G and H have the same structure (a 4-cycle with one chord).
   const G1 = {square: true, ratio: 0.75, vertices: [
     {id: 'w', x: 0.08, y: 0.08}, {id: 'x', x: 0.92, y: 0.08}, {id: 'y', x: 0.92, y: 0.92}, {id: 'z', x: 0.08, y: 0.92}
   ], edges: ['wx', 'xy', 'yz', 'wz', 'wy']};
@@ -17,11 +17,11 @@
     {id: '1', x: 0.5, y: 0.03}, {id: '2', x: 0.03, y: 0.5}, {id: '3', x: 0.5, y: 0.97}, {id: '4', x: 0.97, y: 0.5}
   ], edges: ['12', '23', '34', '14', '13']};
 
-  // Idea 3: the four graphs of order 3.
+  // Idea 4: the four graphs of order 3.
   const tri = blank([{id: 'a', x: 0.5, y: 0.05}, {id: 'b', x: 0.05, y: 0.95}, {id: 'c', x: 0.95, y: 0.95}]);
   const O3 = es => ({square: true, ratio: 1, vertices: tri, edges: es});
 
-  // Idea 4: same degree sequence, not isomorphic.
+  // Idea 5: same degree sequence, not isomorphic.
   const six = ['1', '2', '3', '4', '5', '6'];
   const C6 = {square: true, ratio: 0.8, vertices: blank(ring(six)), edges: cyc(six)};
   const TT = {square: true, ratio: 0.8, vertices: blank(ring(six)), edges: [['1', '2'], ['2', '3'], ['1', '3'], ['4', '5'], ['5', '6'], ['4', '6']]};
@@ -46,12 +46,30 @@
   const canvas6 = {square: true, ratio: 0.85, showDeg: true, vertices: ring(['a', 'b', 'c', 'd', 'e', 'f']), edges: []};
   const thetaGraph = {V: six, E: THETA.edges.map(GW.edgeKey)};
 
+  // Idea 1: a second group of four people with the same pattern as GW.friends (Dan is Walid, Ben is Xia).
+  const GROUP2 = {ratio: 0.5, vertices: [
+    {id: 'c', x: 0.2, y: 0.15, label: '', who: 'Cleo', side: 'above'}, {id: 'd', x: 0.8, y: 0.15, label: '', who: 'Dan', side: 'above'},
+    {id: 'b', x: 0.2, y: 0.85, label: '', who: 'Ben'}, {id: 'e', x: 0.8, y: 0.85, label: '', who: 'Eva'}
+  ], edges: ['cd', 'bd', 'de', 'ce']};
+
   GW.addLesson({
     id: '3-1',
     sec: '3.1',
     title: 'The Definition of Isomorphism',
 
     ideas: [
+      {title: 'Two groups, one pattern',
+        body: r`
+          The first drawing shows Uma, Vera, Walid and Xia from Lesson 1.1. The second shows another group: Ben, Cleo, Dan and Eva. The people are different, and so are the drawings. Is anything the same?`,
+        figures: [
+          {graph: GW.friends, caption: 'The first group', alt: 'Lines join Uma and Vera, Uma and Walid, Vera and Walid, and Walid and Xia'},
+          {graph: GROUP2, caption: 'The second group', alt: 'Four people on the corners of a rectangle; lines join Cleo and Dan, Dan and Ben, Dan and Eva, and Cleo and Eva'}
+        ],
+        after: r`
+          Walid knows everyone in the first group, and Dan knows everyone in the second. Xia knows only one person, and so does Ben. Uma and Vera know each other, and so do Cleo and Eva.
+
+          So let Dan play the part of Walid, Ben the part of Xia, Cleo the part of Uma and Eva the part of Vera. Now both groups have exactly the same lines. Only the names and the positions were different.`},
+
       {title: 'Equal or isomorphic?',
         body: r`
           Two graphs are **equal** if they have the same vertex set and the same edge set (Section 1.1). The graphs $G$ and $H$ below are not equal: their vertex sets are different. Yet they clearly have the same structure: each is a 4-cycle with one chord.`,

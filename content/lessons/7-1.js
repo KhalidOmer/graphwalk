@@ -10,13 +10,13 @@
   });
   const sq = (label) => [{id: '1', x: 0, y: 0}, {id: '2', x: 1, y: 0}, {id: '3', x: 1, y: 1}, {id: '4', x: 0, y: 1}].map(v => label === undefined ? v : {...v, label});
 
-  // Idea 1: a small digraph with its out- and in-degrees.
+  // Idea 2: a small digraph with its out- and in-degrees.
   const IDEA1 = {directed: true, ratio: 0.5, vertices: [{id: 'u', x: 0, y: 0.5}, {id: 'v', x: 0.35, y: 0.05}, {id: 'w', x: 0.35, y: 0.95}, {id: 'x', x: 0.7, y: 0.5}, {id: 'y', x: 1, y: 0.5}],
     edges: ['u>v', 'v>w', 'w>u', 'v>x', 'x>w', 'x>y']};
-  // Idea 2: weakly connected but not strong; and strong.
+  // Idea 3: weakly connected but not strong; and strong.
   const WEAK = {directed: true, square: true, ratio: 1, vertices: sq(''), edges: ['1>2', '2>3', '3>4', '1>4']};
   const STRONG = {directed: true, square: true, ratio: 1, vertices: sq(''), edges: ['1>2', '2>3', '3>4', '4>1', '1>3']};
-  // Idea 4: a strong orientation of a bridgeless graph (a 6-cycle with a chord).
+  // Idea 5: a strong orientation of a bridgeless graph (a 6-cycle with a chord).
   const ORIENTED = {directed: true, square: true, ratio: 0.8, vertices: ring(['a', 'b', 'c', 'd', 'e', 'f']), edges: ['a>b', 'b>c', 'c>d', 'd>e', 'e>f', 'f>a', 'd>a']};
 
   // Exercise 2: four small digraphs.
@@ -34,12 +34,27 @@
   // Exercise 5: a bridgeless graph to orient: a 6-cycle with two chords.
   const TO_ORIENT = {square: true, ratio: 0.8, vertices: ring(['a', 'b', 'c', 'd', 'e', 'f']), edges: ['ab', 'bc', 'cd', 'de', 'ef', 'af', 'be', 'cf']};
 
+  // Idea 1: one-way streets; one street from home h to the bakery b, three streets back.
+  const BIKE = {directed: true, ratio: 0.55, vertices: [
+    {id: 'h', x: 0.22, y: 0.05, label: '', who: 'Home', side: 'left'}, {id: 'b', x: 0.78, y: 0.05, label: '', who: 'Bakery', side: 'right'},
+    {id: 'p', x: 0.78, y: 0.62, label: ''}, {id: 'q', x: 0.5, y: 1, label: ''}, {id: 's', x: 0.22, y: 0.62, label: ''}
+  ], edges: ['h>b', 'b>p', 'p>s', 'p>q', 'q>s', 's>h']};
+
   GW.addLesson({
     id: '7-1',
     sec: '7.1',
     title: 'Strong Digraphs',
 
     ideas: [
+      {title: 'There and back',
+        body: r`
+          Uma goes to the bakery by bike. All the streets here are one-way, and the arrows show the direction. The bakery is only one street away. And the way back?`,
+        figures: [{graph: BIKE, walker: {at: 'h', path: ['b', 'p', 's', 'h']}, alt: 'One-way streets: an arrow leads from Home to the Bakery, and other arrows lead from the Bakery down, across and up again to Home. The walker goes to the Bakery and comes back the long way.'}],
+        after: r`
+          Going back along the same street is not allowed, so the shortest way home takes three streets. With arrows, there and back can be two different questions.
+
+          It could be worse. If the last street ran the other way, no arrow would lead to Uma's home, and there would be no way back at all.`},
+
       {title: 'Digraphs',
         body: r`
           A **digraph** $D$ has a set of vertices and a set of **arcs**, which are ordered pairs $(u, v)$ of distinct vertices, drawn as arrows from $u$ to $v$. Then $u$ is **adjacent to** $v$, and $v$ is **adjacent from** $u$. The **out-degree** $\operatorname{od} v$ counts the arcs leaving $v$, and the **in-degree** $\operatorname{id} v$ counts the arcs entering $v$ (Section 1.4).

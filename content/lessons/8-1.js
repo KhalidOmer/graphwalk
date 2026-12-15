@@ -14,18 +14,18 @@
   const clash = M => { const at = {}; for (const e of M) for (const x of e.split('|')) { if (at[x]) return [x, at[x], e]; at[x] = e; } return null; };
   const lab = k => '$' + GW.edgeLabel(k) + '$';
 
-  // Idea 1: a path with a maximal matching and a maximum one.
+  // Idea 2: a path with a maximal matching and a maximum one.
   const P6 = {ratio: 0.25, vertices: row(['a', 'b', 'c', 'd', 'e', 'f'], 0.5, '')};
   const P6a = {...P6, edges: ['ab', 'bc', 'cd', 'de', 'ef'], edgeClass: {bc: 1, de: 1}};
   const P6b = {...P6, edges: ['ab', 'bc', 'cd', 'de', 'ef'], edgeClass: {ab: 1, cd: 1, ef: 1}};
-  // Idea 2: an augmenting path, before and after the swap.
+  // Idea 3: an augmenting path, before and after the swap.
   const P4 = {ratio: 0.3, vertices: row(['a', 'b', 'c', 'd'], 0.5)};
   const P4a = {...P4, edges: ['ab', 'bc', 'cd'], edgeClass: {bc: 2}};
   const P4b = {...P4, edges: ['ab', 'bc', 'cd'], edgeClass: {ab: 1, cd: 1}};
-  // Idea 3: a bipartite graph with a matching that covers U.
+  // Idea 4: a bipartite graph with a matching that covers U.
   const HALL = {ratio: 0.45, vertices: row(['u_1', 'u_2', 'u_3'], 0).map(v => ({...v, x: 0.15 + v.x * 0.7})).concat(row(['w_1', 'w_2', 'w_3', 'w_4'], 1)),
     edges: ['u_1-w_1', 'u_1-w_2', 'u_2-w_2', 'u_2-w_3', 'u_3-w_2', 'u_3-w_4'], edgeClass: {'u_1-w_1': 1, 'u_2-w_3': 1, 'u_3-w_2': 1}};
-  // Idea 4: the star K_{1,3}, and the Petersen graph with its spokes as a perfect matching.
+  // Idea 5: the star K_{1,3}, and the Petersen graph with its spokes as a perfect matching.
   const STAR = {square: true, ratio: 1, vertices: [{id: 'c', x: 0.5, y: 0.55, label: ''}].concat(ring(['1', '2', '3'], 0.5, -90, '').map(v => ({...v, y: v.y + 0.05}))), edges: ['c-1', 'c-2', 'c-3']};
   const PET = (() => {
     const V = ring([0, 1, 2, 3, 4].map(i => 'p' + i), 0.5, -90, '').concat(ring([5, 6, 7, 8, 9].map(i => 'p' + i), 0.24, -90, ''));
@@ -66,6 +66,18 @@
     title: 'Matchings',
 
     ideas: [
+      {title: 'Two boats for four people',
+        body: r`
+          Uma, Vera, Walid and Xia rent two small boats with two seats each. Nobody wants to share a boat with a stranger. Who goes with whom?`,
+        figures: [
+          {graph: {...GW.friends, edgeClass: {uw: 1}}, caption: 'Uma goes with Walid. Vera and Xia are left, and they do not know each other.', alt: 'The four people of Lesson 1.1 with the line between Uma and Walid marked'},
+          {graph: {...GW.friends, edgeClass: {uv: 1, wx: 1}}, caption: 'Uma goes with Vera, and Walid with Xia. Everyone has a seat.', alt: 'The same drawing with the line between Uma and Vera and the line between Walid and Xia marked'}
+        ],
+        after: r`
+          The first pair looks fine, but it spoils the rest. The second plan works. Xia knows only Walid, so those two must share a boat, and then Uma and Vera take the other one.
+
+          In this lesson we choose pairs along the lines of a graph, as many as possible, with nobody in two pairs.`},
+
       {title: 'Matchings',
         body: r`
           Two edges are **independent** if they have no vertex in common. A **matching** in a graph $G$ is a set $M$ of pairwise independent edges; $M$ **covers** the ends of its edges.

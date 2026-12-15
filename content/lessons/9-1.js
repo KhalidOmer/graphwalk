@@ -11,15 +11,15 @@
   const all = ids => ids.flatMap((a, i) => ids.slice(i + 1).map(b => [a, b]));
   const at = (pos, label) => Object.entries(pos).map(([id, [x, y]]) => { const v = {id, x, y}; if (label !== undefined) v.label = label; return v; });
 
-  // Idea 1: K_4 drawn with a crossing, and as a plane graph.
+  // Idea 2: K_4 drawn with a crossing, and as a plane graph.
   const K4x = {square: true, ratio: 1, vertices: at({a: [0, 0], b: [1, 0], c: [1, 1], d: [0, 1]}, ''), edges: all(['a', 'b', 'c', 'd'])};
   const K4p = {square: true, ratio: 1, vertices: at({a: [0.5, 0], b: [0, 1], c: [1, 1], d: [0.5, 0.64]}, ''), edges: all(['a', 'b', 'c', 'd'])};
-  // Idea 2: the prism: n = 6, m = 9, r = 5.
+  // Idea 3: the prism: n = 6, m = 9, r = 5.
   const PRISM = {ratio: 0.55, vertices: at({a: [0.5, 0], b: [0, 1], c: [1, 1], d: [0.5, 0.36], e: [0.3, 0.78], f: [0.7, 0.78]}), edges: ['ab', 'bc', 'ac', 'de', 'ef', 'df', 'ad', 'be', 'cf']};
-  // Idea 3: K_5 and K_{3,3}.
+  // Idea 4: K_5 and K_{3,3}.
   const K5 = {square: true, ratio: 1, vertices: ring(['1', '2', '3', '4', '5'], 0.5, -90, ''), edges: all(['1', '2', '3', '4', '5'])};
   const K33 = {ratio: 0.7, vertices: at({a1: [0, 0], a2: [0.5, 0], a3: [1, 0], b1: [0, 1], b2: [0.5, 1], b3: [1, 1]}, ''), edges: ['a1', 'a2', 'a3'].flatMap(a => ['b1', 'b2', 'b3'].map(b => [a, b]))};
-  // Idea 4: a plane drawing of the icosahedron (5-regular, n = 12, m = 30).
+  // Idea 5: a plane drawing of the icosahedron (5-regular, n = 12, m = 30).
   const ICO = {square: true, ratio: 1, dots: true,
     vertices: at({0: [0.5, 0], 1: [0.067, 0.75], 2: [0.933, 0.75], 3: [0.337, 0.594], 4: [0.663, 0.594], 5: [0.5, 0.311], 6: [0.679, 0.396], 7: [0.321, 0.396], 8: [0.5, 0.707], 9: [0.5, 0.576], 10: [0.566, 0.462], 11: [0.434, 0.462]}, ''),
     edges: ['0|1', '0|2', '0|5', '0|6', '0|7', '1|2', '1|3', '1|7', '1|8', '2|4', '2|6', '2|8', '3|7', '3|8', '3|9', '3|11', '4|6', '4|8', '4|9', '4|10', '5|6', '5|7', '5|10', '5|11', '6|10', '7|11', '8|9', '9|10', '9|11', '10|11'].map(e => e.split('|'))};
@@ -34,12 +34,27 @@
   const OCT = {square: true, ratio: 0.9, vertices: ring(['1', '2', '3', '4', '5', '6']), edges: ['1-2', '1-3', '1-5', '1-6', '2-3', '2-4', '2-6', '3-4', '3-5', '4-5', '4-6', '5-6']};
   const octAnswer = Object.fromEntries(ring(['1', '3', '5'], 0.5, -90).concat(ring(['2', '4', '6'], 0.16, -30)).map(v => [v.id, [v.x, v.y]]));
 
+  // Idea 1: three houses and water, gas and power: K_{3,3} without the edge 3p, drawn with no crossings. House 3 is inside the ring 1, w, 2, g.
+  const PIPES = {ratio: 0.8, vertices: [
+    {id: '1', x: 0.06, y: 0.6}, {id: '2', x: 0.94, y: 0.6}, {id: '3', x: 0.5, y: 0.64},
+    {id: 'w', x: 0.5, y: 0.38, label: '', who: 'Water', side: 'above'}, {id: 'g', x: 0.5, y: 0.9, label: '', who: 'Gas'}, {id: 'p', x: 0.5, y: 0.06, label: '', who: 'Power', side: 'above'}
+  ], edges: ['1w', '1g', '1p', '2w', '2g', '2p', '3w', '3g']};
+
   GW.addLesson({
     id: '9-1',
     sec: '9.1',
     title: 'Planar Graphs and the Euler Identity',
 
     ideas: [
+      {title: 'Three houses, nine lines',
+        body: r`
+          Three houses, 1, 2 and 3, each need water, gas and power. That makes nine lines, and no two of them may cross. Here are the first eight.`,
+        figures: [{graph: PIPES, alt: 'Houses 1 and 2 are joined to Water, Gas and Power. House 3 is joined to Water and Gas only, and lies inside the ring formed by house 1, Water, house 2 and Gas. Power lies outside that ring. No two lines cross.'}],
+        after: r`
+          Only one line is missing: power for house 3. But the lines from houses 1 and 2 to water and gas form a ring. House 3 is inside it, and the power station is outside. In this drawing the ninth line has to cross another one.
+
+          Would a better drawing help? Try it on paper before you go on. At the end of this lesson you will know the answer for certain.`},
+
       {title: 'Planar graphs and regions',
         body: r`
           A graph is **planar** if it can be drawn in the plane so that no two edges cross (edges meet only at common ends). Such a drawing is a **plane graph**. The same graph may also have drawings with crossings: $K_4$ is planar even though its usual drawing has one.
