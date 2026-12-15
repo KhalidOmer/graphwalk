@@ -17,6 +17,7 @@
    spec.colors: {id: 1 to 7}; with spec.colorNums (and always in color mode with more than 2 colors) each colored vertex shows its color's number.
    spec.numbers: {id: number} vertex numbers in a figure, with the edge differences. spec.patterns: dash patterns for edge classes.
    A label 'u_1' is drawn as u with subscript 1.
+   A vertex with who: 'Uma' has that name written below it, or to its left with side: 'left'.
    spec.highlight: edges drawn highlighted in a figure. spec.weights: {edge: number} labels on the edges. spec.colors: {id: 1 or 2} colored vertices in a figure.
    A graph spec: {vertices:[{id,x,y,label?}], edges:['ab', 'a-b' or ['a','b']], ratio?:number}
    with x and y between 0 and 1. */
@@ -35,6 +36,20 @@ window.GW = window.GW || {};
   GW.redBlue = ['red', 'blue'];   // paint palette 'rb': class 1 red, class 2 blue
   GW.colorNames = ['blue', 'yellow', 'green', 'violet', 'teal', 'rose', 'brown'];   // vertex colors 1 to 7
   let svgCount = 0;
+
+  /* The walker: a little person, feet at (0, 0) and 44 high, used on the course graph and in lesson figures.
+     walkerSvg(k): its drawing at k times that size. walkerPose: puts it at (x, y); sw swings the legs and arms, go says it is walking. */
+  const limb = (cls, x1, y1, x2, y2) => `<line class="${cls}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+  GW.walkerArt = limb('leg', -2.6, -15, -4, -1.5) + limb('leg', 2.6, -15, 4, -1.5) + limb('arm', -5.5, -26, -10, -17) + limb('arm', 5.5, -26, 10, -17) +
+    `<rect class="shirt" x="-6.5" y="-29" width="13" height="16" rx="4.5"/><circle class="face" cy="-36" r="7.2"/><path class="hair" d="M-7.6 -36.5 A7.6 7.6 0 0 1 7.6 -36.5 Q2 -38.5 0 -41 Q-3 -38 -7.6 -36.5 Z"/>
+    <g class="eyes"><circle cx="-2.6" cy="-35.4" r="1.1"/><circle cx="2.6" cy="-35.4" r="1.1"/></g><path class="smile" d="M-2.6 -32.6 Q0 -30.6 2.6 -32.6"/>`;
+  GW.walkerSvg = k => `<g class="walker" aria-hidden="true"><g class="bob"><g transform="scale(${k})">${GW.walkerArt}</g></g></g>`;
+  GW.walkerPose = (el, x, y, sw = 0, go = false) => {
+    el.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+    el.classList.toggle('go', go);
+    const [l, r] = el.querySelectorAll('.leg'), [al, ar] = el.querySelectorAll('.arm');
+    l.setAttribute('x2', -4 + sw); r.setAttribute('x2', 4 - sw); al.setAttribute('x2', -10 - sw / 2); ar.setAttribute('x2', 10 - sw / 2);
+  };
 
   GW.graph = function (box, spec, opts = {}) {
     const mode = opts.mode || 'view';
@@ -252,6 +267,7 @@ window.GW = window.GW || {};
           : num != null ? `<text class="vl n num" x="${x}" y="${y + 1}">${num}</text>`
           : sub && num == null ? `<text class="vl m" x="${x}" y="${y + 1}">${sub[1]}<tspan class="sb" dy="5">${sub[2]}</tspan></text>`
           : `<text class="vl ${isMath(lab) || (mode === 'contract' && /^[a-z]+$/i.test(lab)) ? 'm' : 'n'}${lab.length > 2 ? ' sm' : ''}" x="${x}" y="${y + 1}">${GW.esc(lab)}</text>`;
+        if (v.who) out += v.side === 'left' ? `<text class="who" text-anchor="end" x="${x - VR - 7}" y="${y + 1}">${GW.esc(v.who)}</text>` : `<text class="who" text-anchor="middle" x="${x}" y="${y + VR + 14}">${GW.esc(v.who)}</text>`;
         if (cn && v.label !== '') out += `<g class="cn" aria-hidden="true"><circle cx="${x + VR - 2}" cy="${y - VR + 2}" r="9"/><text x="${x + VR - 2}" y="${y - VR + 2.5}">${cn}</text></g>`;
         const name = v.label != null ? String(v.label) : v.id;
         const spoken = (sub ? sub[1] + ' ' + sub[2] : name || 'without a name') + (num != null ? ', number ' + num : '') + (col[v.id] && (mode === 'color' || cnum) ? ', color ' + col[v.id] + ' ' + GW.colorNames[col[v.id] - 1] : '');
@@ -289,6 +305,7 @@ window.GW = window.GW || {};
       }
       svg.innerHTML = out;
       if (focusKey) { const el = svg.querySelector(`[data-k="${CSS.escape(focusKey)}"]`); if (el) el.focus(); }
+      opts.onDraw && opts.onDraw(svg, id => P(byId[id]), VR);   // figures that draw themselves (GW.figures)
     }
 
     function act(k) {

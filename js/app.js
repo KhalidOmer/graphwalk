@@ -177,10 +177,6 @@
   // opts.still: a picture only (no links to the units); opts.grow {i, from}: unit i's ring fills from the share `from`
   // (the finish screen); opts.label: the text by the next stop; opts.walker {at, from, cheer}: the walker walks from
   // unit `from` to unit `at` along the route, or with cheer, hops on the spot when the two are the same.
-  const walkerArt = `<line class="leg l" x1="-3" y1="-8" x2="-4" y2="0"/><line class="leg r" x1="3" y1="-8" x2="4" y2="0"/>
-    <line class="pole" x1="8" y1="-18" x2="8" y2="-38"/><path class="flag" d="M8 -38 L19 -34 L8 -30 Z"/>
-    <circle class="body" cy="-17" r="10"/><rect class="scarf" x="-9" y="-12" width="18" height="4" rx="2"/>
-    <g class="eyes"><circle cx="-2.5" cy="-19" r="2.4" fill="#fff"/><circle cx="3.5" cy="-19" r="2.4" fill="#fff"/><circle cx="-1.8" cy="-19" r="1.2" fill="#1a140e"/><circle cx="4.2" cy="-19" r="1.2" fill="#1a140e"/></g>`;
   // The walker stands on the next stop; with every lesson finished, on the last unit.
   const walkerAt = st => { const h = st.findIndex(u => u.s === 'here'); return h >= 0 ? h : st.length - 1; };
   const WALK = {delay: 1350, edge: 560, cheer: 900};   // ms: after the ring fills, per edge walked, two hops on the spot
@@ -196,26 +192,22 @@
     const path = wk ? Array.from({length: Math.abs(wk.at - wk.from) + 1}, (_, j) => wk.from + Math.sign(wk.at - wk.from) * j) : [];
     const moves = wk && !calm() && (path.length > 1 || wk.cheer);
     const end = !moves ? 0 : WALK.delay + (path.length > 1 ? WALK.edge * (path.length - 1) : WALK.cheer);
-    let geo = null, walker = null, flagAt = -1, t0 = 0;
+    let geo = null, walker = null, t0 = 0;
 
     // Puts the walker where it is t ms after the graph appeared; returns true once it has arrived.
     const place = t => {
       const {P, r} = geo, feet = i => { const [x, y] = P(i); return [x, y - r - 5]; };
-      let [x, y] = feet(path[path.length - 1]), at = path[path.length - 1], sw = 0, go = false;
+      let [x, y] = feet(path[path.length - 1]), sw = 0, go = false;
       if (moves && t < end) {
         const u = (t - WALK.delay) / (path.length > 1 ? WALK.edge : WALK.cheer);
-        if (u <= 0) { [x, y] = feet(path[0]); at = path[0]; }
+        if (u <= 0) [x, y] = feet(path[0]);
         else if (path.length > 1) {
           const e = Math.floor(u), p = u - e, [ax, ay] = feet(path[e]), [bx, by] = feet(path[e + 1]);
           x = ax + (bx - ax) * p; y = ay + (by - ay) * p - 1.2 * r * Math.sin(Math.PI * p);
-          sw = 3 * Math.sin(p * Math.PI * 4); at = path[p < 0.5 ? e : e + 1]; go = true;
+          sw = 4 * Math.sin(p * Math.PI * 4); go = true;
         } else { y -= 0.7 * r * Math.abs(Math.sin(u * 2 * Math.PI)); go = true; }
       }
-      walker.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
-      walker.classList.toggle('go', go);
-      const [l, rt] = walker.querySelectorAll('.leg');
-      l.setAttribute('x2', (-4 + sw).toFixed(1)); rt.setAttribute('x2', (4 - sw).toFixed(1));
-      if (at !== flagAt) { flagAt = at; walker.setAttribute('style', unitVars(at)); }
+      GW.walkerPose(walker, x, y, sw, go);
       return !moves || t >= end;
     };
     const tick = now => { if (!box.isConnected) return; if (!place(now - t0)) cgFrame = requestAnimationFrame(tick); };
@@ -228,7 +220,7 @@
       const step = (W - 2 * px) / (k - 1);
       const strip = i => Math.floor(i / k);
       // Room above the top row for the walker, when it stands or walks there.
-      const ws = narrow ? 0.78 : 1.1, top = path.some(i => i < k && i % 2 === 0) ? Math.ceil(12 + 38 * ws) : 32;
+      const ws = narrow ? 0.78 : 1.1, top = path.some(i => i < k && i % 2 === 0) ? Math.ceil(10 + 44 * ws) : 32;
       const P = i => {
         const s = strip(i), j = i - s * k, col = s % 2 ? k - 1 - j : j;
         return [px + col * step, top + r + s * (dy + gap) + (j % 2 ? dy : 0)];
@@ -258,17 +250,17 @@
         if (wk && !below) {
           // The walker stands above this unit, so the label goes beside it.
           const right = x < W * 0.7;
-          out += `<text class="lab" text-anchor="${right ? 'start' : 'end'}" x="${right ? x + 28 * ws : x - 15 * ws}" y="${y - r - 5 - 12 * ws}">${text}</text>`;
+          out += `<text class="lab" text-anchor="${right ? 'start' : 'end'}" x="${right ? x + 21 * ws : x - 21 * ws}" y="${y - r - 5 - 18 * ws}">${text}</text>`;
         } else {
           const anchor = x < W * 0.15 ? 'start' : x > W * 0.85 ? 'end' : 'middle';
           out += `<text class="lab" text-anchor="${anchor}" x="${anchor === 'start' ? x - r : anchor === 'end' ? x + r : x}" y="${below ? y + r + 26 : y - r - 16}">${text}</text>`;
         }
       }
-      if (wk) out += `<g class="walker" aria-hidden="true"><g class="bob"><g transform="scale(${ws})">${walkerArt}</g></g></g>`;
+      if (wk) out += GW.walkerSvg(ws);
       svg.innerHTML = out;
       geo = {P, r};
       if (!wk) return;
-      walker = svg.querySelector('.walker'); flagAt = -1;
+      walker = svg.querySelector('.walker');
       if (!t0) { t0 = performance.now(); if (moves) cgFrame = requestAnimationFrame(tick); }
       place(performance.now() - t0);
     };
@@ -616,11 +608,11 @@
   // The banner at the top of the finish screen. Its badge: the walker for a first step, the unit's stamp for a unit, and the walker inside a ring of all the unit colors (the finished ones lit) for halfway and the whole course.
   function banner(ms, afterRing) {
     const st = unitStates(), c = 2 * Math.PI * 25, seg = c / st.length;
-    const walker = `<g transform="translate(0 20) scale(1.15)">${walkerArt}</g>`;
+    const walker = `<g transform="translate(0 22)">${GW.walkerArt}</g>`;
     const badge = ms.level === 1
       ? stampArt(ms.i, true)
       : ms.level === 0 ? `<circle r="31" class="plain"/>${walker}`
-      : `<circle r="31" class="plain"/>${st.map((u, i) => `<circle r="25" class="seg" style="stroke:${u.s === 'done' ? unitHex(i) : 'var(--ahead)'}" stroke-dasharray="${(seg - 2.5).toFixed(2)} ${(c - seg + 2.5).toFixed(2)}" stroke-dashoffset="${(-i * seg).toFixed(2)}" transform="rotate(-90)"/>`).join('')}<g transform="translate(0 14) scale(.8)">${walkerArt}</g>`;
+      : `<circle r="31" class="plain"/>${st.map((u, i) => `<circle r="25" class="seg" style="stroke:${u.s === 'done' ? unitHex(i) : 'var(--ahead)'}" stroke-dasharray="${(seg - 2.5).toFixed(2)} ${(c - seg + 2.5).toFixed(2)}" stroke-dashoffset="${(-i * seg).toFixed(2)}" transform="rotate(-90)"/>`).join('')}<g transform="translate(0 16) scale(.74)">${GW.walkerArt}</g>`;
     return `<div class="ms lv${ms.level}" style="${ms.i >= 0 ? unitVars(ms.i) + ';' : ''}--d:${afterRing ? WALK.delay / 1000 : 0.2}s">
       <svg${ms.level === 1 ? ' class="stamp"' : ''} viewBox="-32 -32 64 64" aria-hidden="true">${badge}</svg>
       <div><span class="eb">${ms.eyebrow}</span><h2>${ms.title}</h2><p>${ms.text}</p></div></div>`;

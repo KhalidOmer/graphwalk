@@ -97,12 +97,14 @@ button{font:inherit;color:inherit}
 .cg .later text{fill:var(--soft)}
 .cg svg.big .u text{font-size:19px}
 .cg .lab{font:700 15px var(--title);fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
-/* the walker: a blue vertex with legs, a yellow scarf and a flag in the color of the unit it stands on */
-:is(.walker,.ms) :is(.leg,.pole){stroke:light-dark(#12304f,#e6ebf0);stroke-width:2.6;stroke-linecap:round}
-:is(.walker,.ms) .pole{stroke-width:1.8}
-:is(.walker,.ms) .flag{fill:var(--u,var(--cobalt))}
-:is(.walker,.ms) .body{fill:var(--cobalt)}
-:is(.walker,.ms) .scarf{fill:var(--sun)}
+/* the walker: a little person in a blue shirt; the face is yellow, like the ring that marks where you are */
+:is(.walker,.ms) :is(.leg,.arm){stroke:light-dark(#12304f,#e6ebf0);stroke-width:3.6;stroke-linecap:round}
+:is(.walker,.ms) .arm{stroke:var(--cobalt);stroke-width:3.2}
+:is(.walker,.ms) .shirt{fill:var(--cobalt)}
+:is(.walker,.ms) .face{fill:var(--sun)}
+:is(.walker,.ms) .hair{fill:light-dark(#4a2f20,#8a5a3c)}
+:is(.walker,.ms) .eyes{fill:#1a140e}
+:is(.walker,.ms) .smile{fill:none;stroke:#1a140e;stroke-width:1.1;stroke-linecap:round}
 .walker{pointer-events:none}
 .walker .bob{animation:bob 2.6s ease-in-out infinite}
 .walker.go .bob{animation:none}
@@ -222,6 +224,10 @@ button{font:inherit;color:inherit}
 .cap{text-align:center;font-size:15px;color:var(--soft);padding:0 8px 8px}
 .gstatus{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px;color:var(--soft);margin-top:-6px;flex-wrap:wrap}
 .gstatus b{color:var(--ink)}
+/* below a figure that draws itself: what the walker just did (room for two lines on a phone), and the button to see it again */
+.gstatus.again .btn{margin-left:auto}
+.gstatus .say{flex:1 1 260px;color:var(--ink)}
+@media (max-width:560px){.gstatus .say{min-height:3.1em}}
 .gstatus .warn{flex-basis:100%;color:var(--red);font-size:15px}
 svg .e{stroke:var(--edge);stroke-width:2.6;stroke-linecap:round;fill:none}
 svg .ah{fill:var(--edge)}
@@ -263,6 +269,8 @@ svg .vl{fill:var(--ink);font-size:18px;text-anchor:middle;dominant-baseline:cent
 svg .vl.m{font-family:KaTeX_Math,serif;font-style:italic}
 svg .vl.n{font-family:KaTeX_Main,serif}
 svg.big .vl{font-size:21px}
+svg .who{font:700 15px var(--title);fill:var(--ink);dominant-baseline:central;pointer-events:none}
+svg.big .who{font-size:18px}
 svg.big .vl.sm{font-size:15px}
 svg.big .vl.num{font-size:19px}
 svg .v.sel+.vl{fill:var(--cobalt-ink)}
