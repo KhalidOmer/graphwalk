@@ -8,7 +8,7 @@
   });
   const dot = (id, x, y) => ({id, x, y, label: ''});
 
-  // Idea 1: Koenigsberg as a multigraph: A north bank, B south bank, C the island, D the east.
+  // Idea 2: Koenigsberg as a multigraph: A north bank, B south bank, C the island, D the east.
   const KONIG = {multi: true, showDeg: true, ratio: 0.55, vertices: [{id: 'A', x: 0.45, y: 0}, {id: 'B', x: 0.45, y: 1}, {id: 'C', x: 0.12, y: 0.5}, {id: 'D', x: 0.95, y: 0.5}],
     edges: [['A', 'C'], ['A', 'C'], ['B', 'C'], ['B', 'C'], ['A', 'D'], ['B', 'D'], ['C', 'D']]};
 
@@ -18,7 +18,7 @@
   const ENV = {square: true, ratio: 0.85, vertices: [{id: 't', x: 0.5, y: 0}, {id: 'r', x: 0.1, y: 0.38}, {id: 's', x: 0.9, y: 0.38}, {id: 'p', x: 0.1, y: 1}, {id: 'q', x: 0.9, y: 1}],
     edges: ['pq', 'pr', 'qs', 'rs', 'rt', 'st', 'ps', 'qr']};
 
-  // Small figures for idea 2.
+  // Small figures for idea 3.
   const C6 = {square: true, ratio: 1, vertices: ring(['1', '2', '3', '4', '5', '6']).map(v => ({...v, label: ''})), edges: [['1', '2'], ['2', '3'], ['3', '4'], ['4', '5'], ['5', '6'], ['1', '6']]};
   const P4 = {square: true, ratio: 1, vertices: [dot('1', 0, 0.5), dot('2', 1 / 3, 0.5), dot('3', 2 / 3, 0.5), dot('4', 1, 0.5)], edges: ['12', '23', '34']};
   const K4 = {square: true, ratio: 1, vertices: [dot('1', 0.5, 0), dot('2', 1, 0.5), dot('3', 0.5, 1), dot('4', 0, 0.5)], edges: ['12', '13', '14', '23', '24', '34']};
@@ -33,12 +33,25 @@
     return true;
   };
 
+  // Idea 1: two blocks of streets that meet at the post office p.
+  const ROUND = {ratio: 0.5, vertices: [{id: 'p', x: 0.5, y: 0.5, label: '', who: 'Post office'}, dot('a', 0.1, 0.04), dot('b', 0.1, 0.96), dot('c', 0.9, 0.04), dot('d', 0.9, 0.96)],
+    edges: ['pa', 'ab', 'pb', 'pc', 'cd', 'pd']};
+
   GW.addLesson({
     id: '6-1',
     sec: '6.1',
     title: 'Eulerian Graphs',
 
     ideas: [
+      {title: "The letter carrier's round",
+        body: r`
+          A letter carrier has letters for every street in this small town. The round starts at the post office and has to end there too. Nobody likes to walk along the same street twice. Is there a round that uses every street exactly once?`,
+        figures: [{graph: ROUND, walker: {at: 'p', path: ['a', 'b', 'p', 'c', 'd', 'p']}, alt: 'The post office in the middle, with a triangle of streets on the left and another on the right. The walker goes around the left triangle, then around the right one, and is back at the post office.'}],
+        after: r`
+          Here there is one: the walker uses all six streets, each exactly once, and ends where it started.
+
+          In some towns it cannot be done, however clever the route is. The most famous of them is on the next card.`},
+
       {title: 'The bridges of Königsberg',
         body: r`
           In the 18th century the city of Königsberg had four land masses, joined by seven bridges. Could a walk cross every bridge exactly once and return to its start? In 1736 Euler showed that it could not.

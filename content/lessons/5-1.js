@@ -7,7 +7,7 @@
     return {id: String(id), x: 0.5 + rad * Math.cos(a), y: 0.5 + rad * Math.sin(a)};
   });
 
-  // Idea 1: the graph from Section 4.1; its cut-vertices c, d, f are colored.
+  // Idea 2: the graph from Section 4.1; its cut-vertices c, d, f are colored.
   const IDEA1 = {ratio: 0.42, vertices: [
     {id: 'a', x: 0, y: 0.05}, {id: 'b', x: 0, y: 0.95}, {id: 'c', x: 0.27, y: 0.5}, {id: 'd', x: 0.55, y: 0.5},
     {id: 'e', x: 0.8, y: 0.05}, {id: 'f', x: 0.8, y: 0.95}, {id: 'g', x: 1, y: 0.95}],
@@ -27,12 +27,27 @@
     edges: ['xa', 'xb', 'xc', 'xd', 'ab', 'bc', 'cd', 'ad', 'ay', 'yp', 'yq']};
   const ex7g = {V: EX7.vertices.map(v => v.id), E: EX7.edges.map(GW.edgeKey)};
 
+  // Idea 1: the four people of lesson 1.1 without Walid.
+  const AWAY = {...GW.friends, vertices: GW.friends.vertices.filter(p => p.id !== 'w'), edges: ['uv']};
+
   GW.addLesson({
     id: '5-1',
     sec: '5.1',
     title: 'Cut-Vertices',
 
     ideas: [
+      {title: 'When Walid is away',
+        body: r`
+          Uma, Vera, Walid and Xia pass on news, but only to people they know. Today Uma has news for Xia.`,
+        figures: [
+          {graph: GW.friends, walker: {at: 'u', path: ['w', 'x']}, caption: 'Walid is here: the news reaches Xia.', alt: 'Lines join Uma and Vera, Uma and Walid, Vera and Walid, and Walid and Xia. The walker goes from Uma to Walid and on to Xia.'},
+          {graph: AWAY, caption: 'Walid is away: no line leads to Xia.', alt: 'The same drawing without Walid: a line joins Uma and Vera, and Xia is alone'}
+        ],
+        after: r`
+          Without Walid the news cannot reach Xia, because nobody else knows Xia. If Vera is away instead, nothing is lost: the news still goes from Uma to Walid and on to Xia.
+
+          So some people hold a group together, and others do not. This lesson is about finding them.`},
+
       {title: 'Cut-vertices',
         body: r`
           For a vertex $v$ of $G$, the graph $G - v$ is obtained by deleting $v$ and every edge at $v$. A vertex $v$ is a **cut-vertex** of $G$ if $G - v$ has more components than $G$.

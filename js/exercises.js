@@ -227,6 +227,7 @@ window.GW = window.GW || {};
     const s = how && sketch(box, f, how);    // on the teaching cards the graph draws itself first
     const spec = f.graph, G = {V: spec.vertices.map(v => String(v.id)), E: spec.edges.map(GW.edgeKey)};
     const name = id => { const v = spec.vertices.find(x => String(x.id) === id); return v && v.label != null ? String(v.label) : id; };
+    const called = id => (spec.vertices.find(x => String(x.id) === id) || {}).who || `$${name(id)}$`;
     const st = h('div', 'gstatus dv');
     cell.appendChild(st);
     let showing = null;
@@ -237,7 +238,7 @@ window.GW = window.GW || {};
       const d = GW.G.dists(G, v);
       if (plain) G.V.forEach(x => { if (d[x] == null) d[x] = '∞'; });
       showing = v; g.mark({sel: [v], badges: d});
-      paint(plain ? `Distances from $${name(v)}$.` : `Distances from $${name(v)}$, so $e(${name(v)}) = ${Math.max(...Object.values(d))}$.`);
+      paint(plain ? `Distances from ${called(v)}.` : `Distances from ${called(v)}, so $e(${name(v)}) = ${Math.max(...Object.values(d))}$.`);
     }});
     function paint(msg) {
       st.innerHTML = `<span>${GW.mi(msg)}</span>` + (plain ? '' : `<button type="button" class="btn link">${showing === 'ecc' ? 'Clear' : 'Show every eccentricity'}</button>`);

@@ -11,10 +11,10 @@
     return v;
   });
 
-  // Idea 2: the Petersen graph with a minimum dominating set {a, h, i} in blue.
+  // Idea 3: the Petersen graph with a minimum dominating set {a, h, i} in blue.
   const PET = {square: true, ratio: 0.9, colors: {a: 1, h: 1, i: 1}, vertices: ring(['a', 'b', 'c', 'd', 'e'], 0.5).concat(ring(['f', 'g', 'h', 'i', 'j'], 0.25)),
     edges: ['ab', 'bc', 'cd', 'de', 'ae', 'af', 'bg', 'ch', 'di', 'ej', 'fh', 'hj', 'gj', 'gi', 'fi']};
-  // Idea 3: C6 with a minimum dominating set {0, 3} and a minimal one {0, 2, 4}.
+  // Idea 4: C6 with a minimum dominating set {0, 3} and a minimal one {0, 2, 4}.
   const hex = colors => ({square: true, ratio: 0.8, colors, vertices: ring(['0', '1', '2', '3', '4', '5'], 0.5, -90, ''), edges: [0, 1, 2, 3, 4, 5].map(i => [String(i), String((i + 1) % 6)])});
 
   // Exercise 1: the hub h has the largest degree but lies in no minimum dominating set.
@@ -25,12 +25,25 @@
 
   const gOf = s => ({V: s.vertices.map(v => String(v.id)), E: s.edges.map(GW.edgeKey)});
 
+  // Idea 1: six crossings in a park; lamps at two opposite corners light all of them.
+  const PARK = {ratio: 0.45, colors: {a: 1, f: 1}, vertices: at([['a', 0.1, 0.1, ''], ['b', 0.5, 0.1, ''], ['c', 0.9, 0.1, ''], ['d', 0.1, 0.9, ''], ['e', 0.5, 0.9, ''], ['f', 0.9, 0.9, '']]),
+    edges: ed('ab bc ad be cf de ef')};
+
   GW.addLesson({
     id: '13-1',
     sec: '13.1',
     title: 'The Domination Number of a Graph',
 
     ideas: [
+      {title: 'Where do the lamps go?',
+        body: r`
+          The paths in a small park meet at six crossings. A lamp at a crossing lights that crossing and every crossing next to it along a path. How few lamps can light all six?`,
+        figures: [{graph: PARK, caption: 'Two lamps, at the blue crossings', alt: 'Six crossings in two rows of three, joined along the rows and down the columns. The top left and the bottom right crossings are blue.'}],
+        after: r`
+          Two are enough. The lamp at the top left lights three crossings, and the lamp at the bottom right lights the other three.
+
+          One lamp is not enough: no crossing has more than three others next to it, so one lamp lights at most four.`},
+
       {title: 'Five queens',
         body: r`
           In 1862 de Jaenisch asked: how few queens can be placed on a chessboard so that every square either holds a queen or is attacked by one? The answer is **five**. Four are never enough: the best four queens can do is leave two squares uncovered, as on the board below. You will place five yourself in the practice.
@@ -85,7 +98,7 @@
         why: {5: r`The center of the star dominates every vertex, so $\gamma(K_{1,6}) = 1$. The 6 end-vertices also form a dominating set, but not a minimum one.`},
         missing: 'Another statement in the list is correct as well.',
         hints: [r`For paths and cycles, $\gamma = \lceil n/3 \rceil$.`, r`In $Q_3$, a vertex and the opposite corner dominate everything.`],
-        explain: r`$\lceil 7/3 \rceil = 3$ and $\lceil 9/3 \rceil = 3$. In $K_{3,4}$ one vertex from each part dominates. The Petersen graph needs 3 (Idea 2). In $Q_3$, two opposite corners dominate: each dominates itself and its 3 neighbors. The star has $\gamma = 1$.`},
+        explain: r`$\lceil 7/3 \rceil = 3$ and $\lceil 9/3 \rceil = 3$. In $K_{3,4}$ one vertex from each part dominates. The Petersen graph needs 3 (Idea 3). In $Q_3$, two opposite corners dominate: each dominates itself and its 3 neighbors. The star has $\gamma = 1$.`},
 
       {id: 'c10', name: 'A cycle', type: 'number',
         prompt: r`What is $\gamma(C_{10})$?`,

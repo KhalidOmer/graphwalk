@@ -14,11 +14,11 @@
   const redTriangle = (V, red) => GW.G.subsets(V, 3).find(([x, y, z]) => [[x, y], [y, z], [x, z]].every(p => red.has(K(p))));
   const blueClique = (V, red, t) => GW.G.subsets(V, t).find(S => S.every((x, i) => S.slice(i + 1).every(y => !red.has(K([x, y])))));
 
-  // Idea 1: K_6 with the red edges forming K_{3,3}: no red triangle, so blue triangles appear.
+  // Idea 2: K_6 with the red edges forming K_{3,3}: no red triangle, so blue triangles appear.
   const SIX = ['a', 'b', 'c', 'd', 'e', 'f'];
   const K6 = {palette: 'rb', square: true, ratio: 0.9, vertices: ring(SIX), edges: all(SIX),
     edgeClass: Object.fromEntries(all(SIX).map(([x, y]) => [x + '-' + y, (SIX.indexOf(x) + SIX.indexOf(y)) % 2 ? 1 : 2]))};
-  // Idea 4: Chvátal's construction for r(P_3, K_3) > 4: two red K_2's, blue between them.
+  // Idea 5: Chvátal's construction for r(P_3, K_3) > 4: two red K_2's, blue between them.
   const CH = {palette: 'rb', square: true, ratio: 0.8, vertices: [{id: 'a', x: 0, y: 0}, {id: 'b', x: 0, y: 1}, {id: 'c', x: 1, y: 0}, {id: 'd', x: 1, y: 1}],
     edges: all(['a', 'b', 'c', 'd']), edgeClass: {'a-b': 1, 'c-d': 1, 'a-c': 2, 'a-d': 2, 'b-c': 2, 'b-d': 2}};
 
@@ -28,12 +28,30 @@
   const EIGHT = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
   const K8 = {square: true, ratio: 1, vertices: ring(EIGHT, 0.5, -112.5), edges: all(EIGHT)};
 
+  // Idea 1: six people at a party; a 6-cycle has no triangle, and every other person gives three strangers.
+  const PARTY = {ratio: 0.6, colors: {h: 1, j: 1, l: 1}, vertices: [
+    {id: 'h', x: 0.3, y: 0.05, label: '', who: 'Hana', side: 'left'}, {id: 'i', x: 0.7, y: 0.05, label: '', who: 'Idris', side: 'right'},
+    {id: 'j', x: 0.85, y: 0.5, label: '', who: 'Jon', side: 'right'}, {id: 'k', x: 0.7, y: 0.95, label: '', who: 'Kim', side: 'right'},
+    {id: 'l', x: 0.3, y: 0.95, label: '', who: 'Leo', side: 'left'}, {id: 'm', x: 0.15, y: 0.5, label: '', who: 'Mia', side: 'left'}
+  ], edges: ['hi', 'ij', 'jk', 'kl', 'lm', 'hm']};
+
   GW.addLesson({
     id: '11-1',
     sec: '11.1',
     title: 'The Ramsey Number of Graphs',
 
     ideas: [
+      {title: 'Six people at a party',
+        body: r`
+          Six people come to a party. A line joins two people who already know each other.
+
+          Are there three people who all know each other? Not at this party. Are there three people who are all strangers to each other?`,
+        figures: [{graph: PARTY, alt: 'Hana, Idris, Jon, Kim, Leo and Mia in a ring; each person knows only the two next to them. Hana, Jon and Leo are blue.'}],
+        after: r`
+          Yes: Hana, Jon and Leo. No line joins any two of them.
+
+          Could you invite six people so that **neither** happens, with no three who all know each other and no three strangers? You cannot. Whoever comes, one of the two always turns up. You will put the proof in order in the practice.`},
+
       {title: 'Red–blue colorings',
         body: r`
           A **red–blue coloring** of $K_n$ colors every edge red or blue, with no condition at all. For graphs $F$ and $H$, the **Ramsey number** $r(F, H)$ is the smallest $n$ such that every red–blue coloring of $K_n$ contains a **red $F$** (a copy of $F$ with all its edges red) or a **blue $H$**. Ramsey proved in 1930 that such an $n$ always exists.

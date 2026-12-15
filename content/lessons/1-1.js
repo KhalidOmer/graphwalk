@@ -4,12 +4,8 @@
   const r = String.raw;
 
   // H: the graph used on the idea cards.
-  const H = {ratio: 0.5, vertices: [
-    {id: 'u', x: 0.12, y: 0.1}, {id: 'v', x: 0.12, y: 0.9}, {id: 'w', x: 0.55, y: 0.5}, {id: 'x', x: 0.92, y: 0.5}
-  ], edges: ['uv', 'uw', 'vw', 'wx']};
-  // The same drawing with four people in place of the letters (idea 1).
-  const WHO = {u: 'Uma', v: 'Vera', w: 'Walid', x: 'Xia'};
-  const PEOPLE = {...H, vertices: H.vertices.map(p => ({...p, label: '', who: WHO[p.id], side: p.x < 0.2 ? 'left' : 'below'}))};
+  // It is the drawing of the four people in idea 1 (GW.friends, in course.js) with letters in place of the names.
+  const H = {...GW.friends, vertices: GW.friends.vertices.map(({id, x, y}) => ({id, x, y}))};
 
   // The same graph drawn two ways (idea 5).
   const sq = {w: [0.2, 0.12], x: [0.8, 0.12], y: [0.8, 0.88], z: [0.2, 0.88]};
@@ -56,7 +52,7 @@
           Uma, Vera and Walid all know each other. Xia is new here and knows only Walid.
 
           We can draw this: a small circle for each person, and a line between two people when they know each other.`,
-        figures: [{graph: PEOPLE, walker: {at: 'u', path: ['w', 'x']}, alt: 'Four circles named Uma, Vera, Walid and Xia. Lines join Uma and Vera, Uma and Walid, Vera and Walid, and Walid and Xia. A little person, the walker, goes from Uma to Walid and then to Xia.'}],
+        figures: [{graph: GW.friends, walker: {at: 'u', path: ['w', 'x']}, alt: 'Four circles named Uma, Vera, Walid and Xia. Lines join Uma and Vera, Uma and Walid, Vera and Walid, and Walid and Xia. A little person, the walker, goes from Uma to Walid and then to Xia.'}],
         after: r`
           Uma has some news for Xia, but they do not know each other, so no line joins them. The little **walker** in the drawing takes the news along the lines instead: first to Walid, then on to Xia.
 
