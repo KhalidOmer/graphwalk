@@ -8,142 +8,223 @@ window.GW = window.GW || {};
 
   // Figures that sit above the answer area (view only).
   // When every figure is marked small: true, they share a row (four across on a laptop, two on a phone).
-  // Figures marked draw: true draw themselves, with one button below them to see it again.
-  GW.figures = function (el, list) {
+  // opts.draw (the teaching cards): the figures draw themselves, with one button below them to skip or to see it again.
+  // A figure with draw: false stays still.
+  GW.figures = function (el, list, opts = {}) {
     const wrap = h('div', 'figs' + (list.length && list.every(f => f.small) ? ' small' : ''));
-    const row = h('div', 'gstatus again', '<span aria-live="polite"></span>'), replays = [];
-    for (const f of list) {
+    const row = h('div', 'gstatus again', '<span aria-live="polite"></span>'), text = row.firstChild, shows = [];
+    const again = h('button', 'btn link', 'Draw it again');
+    const gap = Math.min(600, 1800 / list.length);
+    let last = -Infinity;
+    const how = opts.draw && {
+      // Figures that start together go one after another, so that a second drawing reads as the next step.
+      slot: () => { const now = performance.now(); last = Math.max(now, last + gap); return last; },
+      say: s => { text.className = 'say'; text.innerHTML = GW.mi(s); },
+      moving: () => { again.textContent = shows.some(s => s.busy()) ? 'Skip' : 'Draw it again'; }
+    };
+    list.forEach(f => {
       const cell = h('div');
       const box = h('div', 'fig');
       cell.appendChild(box);
       if (f.caption) cell.appendChild(h('div', 'cap', GW.mi(f.caption)));
       wrap.appendChild(cell);
-      if (f.board) { box.className = 'boardwrap'; GW.board(box, f.board.n, f.board.queens); }
-      else if (f.net) { box.className = 'netwrap'; GW.cubeNet(box, f.net, f.alt); }
-      else if (f.dist) distView(cell, box, f);
-      else if (f.draw) replays.push(drawn(box, f, text => { row.firstChild.className = 'say'; row.firstChild.innerHTML = GW.mi(text); }));
+      const moves = how && f.draw !== false;
+      if (f.board) {
+        box.className = 'boardwrap';
+        const Q = f.board.queens, b = GW.board(box, f.board.n, Q);
+        if (moves) shows.push(inSteps(box, Q.length, 700, k => b.paint(Q.slice(0, k)), how));
+      } else if (f.net) {
+        box.className = 'netwrap';
+        const faces = [...GW.cubeNet(box, f.net, f.alt).children];
+        if (moves) shows.push(inSteps(box, faces.length, 180, k => faces.forEach((x, j) => { x.style.visibility = j < k ? '' : 'hidden'; }), how));
+      } else if (f.dist) distView(cell, box, f, moves && how);
+      else if (moves) shows.push(drawn(box, f, how));
       else GW.graph(box, f.graph, {mode: 'view', small: !!f.small, label: f.alt || 'Graph drawing'});
-    }
+    });
     el.appendChild(wrap);
-    if (replays.length) {
-      el.appendChild(row);
-      if (!calm()) {
-        const again = h('button', 'btn link', 'Draw it again');
-        again.type = 'button';
-        again.addEventListener('click', () => replays.forEach(play => play()));
-        row.appendChild(again);
-      }
+    if (shows.length && !calm()) {
+      again.type = 'button';
+      again.addEventListener('click', () => { const skip = shows.some(s => s.busy()); last = -Infinity; shows.forEach(s => skip ? s.finish() : s.play()); });
+      row.appendChild(again);
     }
+    if (shows.length && (!calm() || text.className)) el.appendChild(row);
     return wrap;
   };
 
-  /* A figure that draws itself the way a teacher does on a board: the vertices one at a time, then the edges one at a time.
-     It starts when it comes into view; with reduced motion it is complete at once. For simple graphs.
-     f.walker {at, path}: after the drawing the walker stands on `at`, then walks along `path`, lighting up the edges it uses.
-     f.walker {at}: the student taps a vertex and the walker steps there, if an edge joins the two.
-     say(text) shows a line of text below the figure. Returns a function that plays the figure from the start. */
-  const DRAW = {wait: 300, v: 220, e: 420, rest: 450, step: 700, speed: 0.4};   // ms; speed: pixels per ms, for long edges
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function drawn(box, f, say) {
-    const {graph: spec, walker: w} = f, ids = spec.vertices.map(v => String(v.id)), keys = spec.edges.map(GW.edgeKey);
-    const tapping = !!w && !w.path, edgesAt = DRAW.wait + ids.length * DRAW.v, ready = edgesAt + keys.length * DRAW.e;
-    let t0 = null;       // when the drawing started (null: not yet, -Infinity: shown complete)
-    let trip = null;     // the walker's last trip: {path, t0, no: the vertex it could not step to}
-    let parts = null, raf = 0;
-    const lit = new Set();   // the edges used on this trip
-    const part = (t, from, len) => Math.max(0, Math.min(1, (t - from) / len));
-    const stamp = () => calm() ? -Infinity : performance.now();
+  // Times in ms. vAll, eAll, markAll, tripAll: the most that all vertices, edges, marks or steps of one figure take together.
+  const DRAW = {wait: 300, v: 220, vAll: 1300, e: 420, eAll: 3200, mark: 400, markAll: 2600, rest: 450, step: 700, tripAll: 6500, speed: 0.4};
+  const pace = (n, each, all) => n ? Math.min(each, all / n) : 0;
 
-    // Where the walker is t ms into its trip. It steps down from a vertex onto the edge, and up onto the next vertex.
+  /* One drawing in time. paint(t) shows it as it is t ms after its start, and returns true while something still moves.
+     watch() starts it when it comes into view; with reduced motion it is complete at once. */
+  function timeline(box, paint, how) {
+    let t0 = null, raf = 0, busy = false;      // t0: when it started (null: not yet, -Infinity: shown complete)
+    const T = {
+      t: () => t0 == null ? 0 : performance.now() - t0,
+      busy: () => busy,
+      run() {
+        cancelAnimationFrame(raf);
+        const tick = () => {
+          const more = paint(T.t()) && box.isConnected;
+          if (more !== busy) { busy = more; how.moving(); }
+          if (more) raf = requestAnimationFrame(tick);
+        };
+        tick();
+      },
+      play() { t0 = calm() ? -Infinity : how.slot(); T.run(); },
+      finish() { t0 = -Infinity; T.run(); },
+      watch(start) {
+        if (calm()) { start(); return; }
+        const seen = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { seen.disconnect(); if (t0 == null) start(); } }, {threshold: 0.4});
+        seen.observe(box);
+      }
+    };
+    return T;
+  }
+
+  // A figure made of n parts that appear one after another: show(k) shows the first k of them.
+  function inSteps(box, n, each, show, how) {
+    let last = -1;
+    const T = timeline(box, t => {
+      const k = Math.max(0, Math.min(n, Math.floor((t - DRAW.wait) / each) + 1));
+      if (k !== last) show(last = k);
+      return k < n;
+    }, how);
+    show(last = 0);
+    T.watch(T.play);
+    return T;
+  }
+
+  /* A graph that draws itself the way a teacher does on a board: the vertices one at a time, then the edges one at a time
+     (with their weights; degrees count up), then its marks: edge classes, vertex colors and highlighted edges, in that order.
+     f.walker {at, path}: then the walker stands on `at` and walks along `path`, lighting up the edges it uses. Parallel edges
+     are used one after another. With stuck: true it shakes its head at the end.
+     f.walker {at}: the student taps a vertex and the walker steps there, if an edge (or an arc, in its direction) leads there.
+     Give onDraw to GW.graph, then call watch(). */
+  function sketch(box, f, how) {
+    const {graph: spec, walker: w} = f, tapping = !!w && !w.path;
+    let parts = null;    // what the figure is made of, read from the svg after each time it is drawn
+    let trip = null;     // the walker's last trip: {path, keys: the edges used, clock: ms since it set out, no: the vertex it could not step to, stuck}
+    const part = (t, from, len) => Math.max(0, Math.min(1, (t - from) / len));
+    const dress = (el, cls) => { if (el.getAttribute('class') !== cls) el.setAttribute('class', cls); };
+    const T = timeline(box, paint, how);
+
+    function onDraw(svg, P, VR, links) {
+      const E = links.map(l => ({...l, labels: [], mark: -1})), edge = Object.fromEntries(E.map(e => [e.k, e])), V = [], D = [];
+      for (const el of svg.children) {
+        if (el.dataset.e != null) { if (el.matches('.e')) edge[el.dataset.e].line = el; else edge[el.dataset.e].labels.push(el); }
+        else if (el.matches('.v')) V.push({id: String(spec.vertices[V.length].id), els: [el], mark: -1});
+        else if (el.matches('.dg')) D.push(el);
+        else if (V.length) V[V.length - 1].els.push(el);      // the vertex's letter, name, color number and tap area
+      }
+      E.forEach(e => { e.full = e.line.getAttribute('class'); e.plain = e.full.replace(/ (sel|p\d)\b/g, ''); });
+      V.forEach(v => { v.full = v.els[0].getAttribute('class'); v.plain = v.full.replace(/ c\d\b/g, ''); });
+      const marks = [], cls = e => (/ p(\d)\b/.exec(e.full) || [])[1];
+      [...new Set(E.map(cls).filter(Boolean))].sort().forEach(c => marks.push(E.filter(e => cls(e) === c)));
+      Object.keys(spec.colors || {}).forEach(id => marks.push(V.filter(v => v.id === id)));
+      (spec.highlight || []).forEach(x => { const k = spec.directed ? GW.arcKey(x) : GW.edgeKey(x); marks.push(E.filter(e => e.k === k)); });
+      marks.forEach((xs, i) => xs.forEach(x => { x.mark = i; }));
+      if (w) svg.insertAdjacentHTML('beforeend', GW.walkerSvg(GW.walkerSize(VR)));
+      const tv = pace(V.length, DRAW.v, DRAW.vAll), te = pace(E.length, DRAW.e, DRAW.eAll), tm = pace(marks.length, DRAW.mark, DRAW.markAll);
+      const t1 = DRAW.wait, t2 = t1 + V.length * tv, t3 = t2 + E.length * te + (marks.length ? 250 : 0);
+      parts = {V, E, D, P, VR, man: svg.querySelector('.walker'), tv, te, tm, t1, t2, t3, end: t3 + marks.length * tm};
+      paint(T.t());
+    }
+
+    // The edges a walk along `path` uses, as keys: between two vertices, the first edge not used yet.
+    function route(path) {
+      const keys = [];
+      path.slice(1).forEach((b, i) => {
+        const a = path[i], es = parts.E.filter(e => (e.a === a && e.b === b) || (!spec.directed && e.a === b && e.b === a));
+        if (es.length) keys.push((es.find(e => !keys.includes(e.k)) || es[0]).k);
+      });
+      return keys;
+    }
+
+    // Where the walker is t ms into its trip, and the edges it has used. It steps down from a vertex onto the edge, and up onto the next.
     function walk(t) {
-      const {P, VR} = parts, path = trip.path;
-      lit.clear();
-      for (let i = 0; i + 1 < path.length && t >= 0; i++) {
-        const [a, b] = [P(path[i]), P(path[i + 1])], len = Math.hypot(b[0] - a[0], b[1] - a[1]), dur = Math.max(DRAW.step, len / DRAW.speed);
-        lit.add(GW.ekey(path[i], path[i + 1]));
+      const {P, VR, E} = parts, {path, keys} = trip, n = path.length - 1, lit = new Set();
+      for (let i = 0; i < n && t >= 0; i++) {
+        const [a, b] = [P(path[i]), P(path[i + 1])], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        const dur = Math.min(DRAW.tripAll / n, Math.max(DRAW.step, len / DRAW.speed));
+        lit.add(keys[i]);
         if (t < dur) {
-          const p = t / dur, up = Math.max(0, 1 - Math.min(p, 1 - p) * len / (1.5 * VR));
-          return {x: a[0] + (b[0] - a[0]) * p, y: a[1] + (b[1] - a[1]) * p - VR * up * (2 - up), sw: 4 * Math.sin(p * len / 7), busy: true};
+          const p = t / dur, q = 1 - p, up = Math.max(0, 1 - Math.min(p, q) * len / (1.5 * VR));
+          const bend = / Q ([-\d.]+) ([-\d.]+)/.exec(E.find(e => e.k === keys[i]).line.getAttribute('d'));
+          const at = j => bend ? q * q * a[j] + 2 * p * q * bend[j + 1] + p * p * b[j] : q * a[j] + p * b[j];
+          return {x: at(0), y: at(1) - VR * up * (2 - up), sw: 4 * Math.sin(p * len / 7), busy: true, lit};
         }
         t -= dur;
       }
-      const [x, y] = P(path[t < 0 ? 0 : path.length - 1]), shake = trip.no && t < 480;
-      return {x: x + (shake ? 4 * Math.sin(t / 480 * 6 * Math.PI) : 0), y: y - VR, sw: 0, busy: t < 0 || !!shake};
+      const [x, y] = P(path[t < 0 ? 0 : n]), shake = (trip.no || trip.stuck) && t >= 0 && t < 480;
+      return {x: x + (shake ? 4 * Math.sin(t / 480 * 6 * Math.PI) : 0), y: y - VR, sw: 0, busy: t < 0 || !!shake, lit};
     }
 
-    // Shows the figure as it is at the time `now`; returns true while something still moves.
-    function paint(now) {
-      const {V, E, man, VR} = parts, t = t0 == null ? 0 : now - t0;
-      V.forEach((els, i) => {
-        const p = part(t, DRAW.wait + i * DRAW.v, DRAW.v);
-        els.forEach(x => { x.style.opacity = p; });
-        els[0].setAttribute('r', VR * (0.5 + p / 2));
-        els[0].classList.toggle('x', !!trip && trip.no === ids[i]);
+    function paint(t) {
+      const {V, E, D, VR, man, tv, te, tm, t1, t2, t3, end} = parts, marked = x => x.mark < 0 || t >= t3 + x.mark * tm;
+      const on = man ? part(t, end, 200) : 0, go = man && trip ? walk(trip.clock()) : null;
+      V.forEach((v, i) => {
+        const p = part(t, t1 + i * tv, tv), [dot, ...rest] = v.els;
+        dress(dot, (marked(v) ? v.full : v.plain) + (trip && trip.no === v.id ? ' x' : ''));
+        dot.style.opacity = p;
+        dot.setAttribute('r', VR * (0.5 + p / 2));
+        rest.forEach(x => { x.style.opacity = !marked(v) && x.matches('.cn,.num') ? 0 : p; });
+        if (D[i]) D[i].style.opacity = p;
       });
-      E.forEach((el, i) => {
-        const p = part(t, edgesAt + i * DRAW.e, DRAW.e * 0.85), len = p < 1 ? el.getTotalLength() : 0;
-        el.style.visibility = p ? '' : 'hidden';
-        el.style.strokeDasharray = p < 1 ? `${len * p} ${len + 9}` : '';
+      E.forEach((e, i) => {
+        const p = part(t, t2 + i * te, te * 0.85), s = e.line.style;
+        if (p > 0 && p < 1 && e.len == null) e.len = e.line.getTotalLength();
+        dress(e.line, (marked(e) ? e.full : e.plain) + (go && go.lit.has(e.k) ? ' sel' : ''));
+        s.visibility = p ? '' : 'hidden';
+        s.strokeDasharray = p > 0 && p < 1 ? `${e.len * p} ${e.len + 9}` : '';
+        s.markerEnd = p < 1 ? 'none' : '';                      // the arrowhead comes last
+        e.labels.forEach(x => { x.style.opacity = p < 1 ? 0 : 1; });
+        e.there = p >= 1;
       });
-      if (!man) return t < ready;
-      const on = part(t, ready, 200);
-      man.style.opacity = on;
-      if (!trip) return false;
-      const {x, y, sw, busy} = walk(now - trip.t0);
-      GW.walkerPose(man, x, y, sw, sw !== 0);
-      E.forEach((el, i) => el.classList.toggle('sel', lit.has(keys[i])));
-      return on < 1 || busy;
+      // Degrees count the edges drawn so far; a loop counts twice.
+      if (spec.showDeg) V.forEach((v, i) => { D[i].lastChild.textContent = E.reduce((n, e) => n + (e.there ? (e.a === v.id) + (e.b === v.id) : 0), 0); });
+      if (man) man.style.opacity = on;
+      if (go) GW.walkerPose(man, go.x, go.y, go.sw, go.sw !== 0);
+      return t < end || (!!man && on < 1) || (!!go && go.busy);
     }
-    function run() {
-      cancelAnimationFrame(raf);
-      const tick = () => { if (paint(performance.now()) && box.isConnected) raf = requestAnimationFrame(tick); };
-      tick();
-    }
-    function play() {
-      t0 = stamp();
-      if (w) trip = {path: [w.at, ...(w.path || [])].map(String), t0: t0 + ready + DRAW.rest};
-      if (tapping) say(`The walker is at $${w.at}$. Tap a vertex to send it there.`);
-      run();
-    }
+
+    const since = () => { const s = calm() ? -Infinity : performance.now(); return () => performance.now() - s; };
+    const play = () => {
+      const path = w && [w.at, ...(w.path || [])].map(String);
+      if (w) trip = {path, keys: route(path), clock: () => T.t() - parts.end - DRAW.rest, stuck: w.stuck};
+      if (tapping) how.say(`The walker is at $${w.at}$. Tap a vertex to send it there.`);
+      T.play();
+    };
     function tap(id) {
-      if (t0 == null || performance.now() - t0 < ready) t0 = -Infinity;   // a tap during the drawing completes it
-      const at = trip ? trip.path[trip.path.length - 1] : String(w.at);
+      const at = trip ? trip.path[trip.path.length - 1] : String(w.at), keys = route([at, id]);
       if (id === at) {
-        trip = {path: [at], t0: -Infinity};
-        say(`The walker is already at $${id}$.`);
-      } else if (keys.includes(GW.ekey(at, id))) {
-        trip = {path: [at, id], t0: stamp()};
-        say(`The edge $${[at, id].sort().join('')}$ joins $${at}$ and $${id}$: they are adjacent, so the walker steps across.`);
+        trip = {path: [at], keys: [], clock: () => Infinity};
+        how.say(`The walker is already at $${id}$.`);
+      } else if (keys.length) {
+        trip = {path: [at, id], keys, clock: since()};
+        how.say(`The edge $${[at, id].sort().join('')}$ joins $${at}$ and $${id}$: they are adjacent, so the walker steps across.`);
       } else {
-        trip = {path: [at], t0: stamp(), no: id};
-        say(`No edge joins $${at}$ and $${id}$: they are nonadjacent, so the walker stays at $${at}$.`);
+        trip = {path: [at], keys: [], clock: since(), no: id};
+        how.say(`No edge joins $${at}$ and $${id}$: they are nonadjacent, so the walker stays at $${at}$.`);
       }
-      run();
+      T.finish();     // a tap during the drawing completes it
     }
+    return {onDraw, play, tap, tapping, busy: T.busy, finish: T.finish, watch: () => T.watch(play)};
+  }
 
-    GW.graph(box, spec, {mode: tapping ? 'tap' : 'view', small: !!f.small, onTap: tap,
-      label: (f.alt || 'Graph drawing') + (tapping ? '. Tap a vertex to send the walker there.' : ''),
-      onDraw(svg, P, VR) {
-        const V = [], E = [];
-        for (const el of svg.children) {
-          if (el.matches('.e')) E.push(el);
-          else if (el.matches('.v')) V.push([el]);
-          else if (V.length) V[V.length - 1].push(el);   // the vertex's letter, name and tap area
-        }
-        if (w) svg.insertAdjacentHTML('beforeend', GW.walkerSvg(VR > 17 ? 1.15 : 0.85));
-        parts = {V, E, P, VR, man: svg.querySelector('.walker')};
-        paint(performance.now());
-      }});
-    if (calm()) play();
-    else {
-      const seen = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { seen.disconnect(); if (t0 == null) play(); } }, {threshold: 0.4});
-      seen.observe(box);
-    }
-    return play;
+  function drawn(box, f, how) {
+    const s = sketch(box, f, how), w = f.walker;
+    GW.graph(box, f.graph, {mode: s.tapping ? 'tap' : 'view', small: !!f.small, onTap: s.tap, onDraw: s.onDraw,
+      walkOn: s.tapping ? f.graph.vertices.map(v => String(v.id)) : w ? [w.at, ...w.path].map(String) : null,
+      label: (f.alt || 'Graph drawing') + (s.tapping ? '. Tap a vertex to send the walker there.' : '')});
+    s.watch();
+    return s;
   }
 
   // Distance view (figures with dist: true): tap a vertex to see its distance from every vertex, or show every eccentricity.
-  function distView(cell, box, f) {
+  function distView(cell, box, f, how) {
+    const s = how && sketch(box, f, how);    // on the teaching cards the graph draws itself first
     const spec = f.graph, G = {V: spec.vertices.map(v => String(v.id)), E: spec.edges.map(GW.edgeKey)};
     const name = id => { const v = spec.vertices.find(x => String(x.id) === id); return v && v.label != null ? String(v.label) : id; };
     const st = h('div', 'gstatus dv');
@@ -151,7 +232,8 @@ window.GW = window.GW || {};
     let showing = null;
     // f.dist === 'plain': distances only (unreachable vertices show ∞), no eccentricities; for disconnected graphs.
     const plain = f.dist === 'plain';
-    const g = GW.graph(box, spec, {mode: 'tap', badgeRoom: true, label: (f.alt || 'Graph drawing') + '. Tap a vertex to see its distances.', onTap: v => {
+    const g = GW.graph(box, spec, {mode: 'tap', badgeRoom: true, label: (f.alt || 'Graph drawing') + '. Tap a vertex to see its distances.', onDraw: s && s.onDraw, onTap: v => {
+      if (s) s.finish();
       const d = GW.G.dists(G, v);
       if (plain) G.V.forEach(x => { if (d[x] == null) d[x] = '∞'; });
       showing = v; g.mark({sel: [v], badges: d});
@@ -160,6 +242,7 @@ window.GW = window.GW || {};
     function paint(msg) {
       st.innerHTML = `<span>${GW.mi(msg)}</span>` + (plain ? '' : `<button type="button" class="btn link">${showing === 'ecc' ? 'Clear' : 'Show every eccentricity'}</button>`);
       if (!plain) st.querySelector('button').addEventListener('click', () => {
+        if (s) s.finish();
         if (showing === 'ecc') { showing = null; g.mark({}); paint('Tap a vertex to see its distance from every vertex.'); return; }
         const e = GW.G.ecc(G), vals = Object.values(e);
         showing = 'ecc'; g.mark({sel: GW.G.center(G), badges: e});
@@ -167,6 +250,7 @@ window.GW = window.GW || {};
       });
     }
     paint('Tap a vertex to see its distance from every vertex.');
+    if (s) s.watch();
   }
 
   // Put an interactive canvas next to the exercise's figures when there are any (side by side on wide screens).

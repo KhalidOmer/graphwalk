@@ -60,7 +60,7 @@
           **Theorem 7.8.** Every tournament has a Hamiltonian path.
 
           So the players can always be listed so that each one beat the next, even when the results are full of upsets. The highlighted path below is one such list.`,
-        figures: [{graph: {...T5, edgeClass: {'b>a': 1, 'a>d': 1, 'd>c': 1, 'c>e': 1}}, caption: r`A Hamiltonian path $b, a, d, c, e$`, alt: 'A tournament on five vertices with the path b, a, d, c, e highlighted'}]},
+        figures: [{graph: T5, walker: {at: 'b', path: ['a', 'd', 'c', 'e']}, caption: r`A Hamiltonian path $b, a, d, c, e$`, alt: 'A tournament on five vertices; the walker goes along the path b, a, d, c, e'}]},
 
       {title: 'Strong tournaments',
         body: r`

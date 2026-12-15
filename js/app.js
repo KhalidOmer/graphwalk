@@ -415,7 +415,7 @@
       const k = steps.slice(0, i + 1).filter(x => x.kind === 'idea').length;
       stepEl.textContent = `Idea ${k} of ${nIdeas}`;
       stage.innerHTML = `<h2>${GW.mi(s.idea.title)}</h2><div class="prose">${GW.md(s.idea.body)}</div>`;
-      if (s.idea.figures) GW.figures(stage, s.idea.figures);
+      if (s.idea.figures) GW.figures(stage, s.idea.figures, {draw: true});
       if (s.idea.after) stage.insertAdjacentHTML('beforeend', `<div class="prose">${GW.md(s.idea.after)}</div>`);
       stage.insertAdjacentHTML('beforeend', `<div class="dots" aria-hidden="true">${Array.from({length: nIdeas}, (_, j) => `<i class="${j === k - 1 ? 'on' : ''}"></i>`).join('')}</div>`);
       if (i > 0) acts.appendChild(btn('Back', 'ghost', () => go(i - 1)));

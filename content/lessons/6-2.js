@@ -21,8 +21,7 @@
   const CUBE = {square: true, ratio: 0.8, vertices: [
     {id: 'a', x: 0, y: 0}, {id: 'b', x: 1, y: 0}, {id: 'c', x: 1, y: 1}, {id: 'd', x: 0, y: 1},
     {id: 'e', x: 0.3, y: 0.3}, {id: 'f', x: 0.7, y: 0.3}, {id: 'g', x: 0.7, y: 0.7}, {id: 'h', x: 0.3, y: 0.7}],
-    edges: ['ab', 'bc', 'cd', 'ad', 'ef', 'fg', 'gh', 'eh', 'ae', 'bf', 'cg', 'dh'],
-    edgeClass: {ab: 1, bf: 1, fe: 1, eh: 1, hg: 1, gc: 1, cd: 1, da: 1}};
+    edges: ['ab', 'bc', 'cd', 'ad', 'ef', 'fg', 'gh', 'eh', 'ae', 'bf', 'cg', 'dh']};
   // Idea 3: K_{2,3}; deleting the two blue vertices leaves three components.
   const K23 = {ratio: 0.5, vertices: [{id: 'x', x: 0.3, y: 0.05}, {id: 'y', x: 0.7, y: 0.05}, {id: '1', x: 0, y: 0.95, label: ''}, {id: '2', x: 0.5, y: 0.95, label: ''}, {id: '3', x: 1, y: 0.95, label: ''}],
     edges: ['x1', 'x2', 'x3', 'y1', 'y2', 'y3'], colors: {x: 1, y: 1}};
@@ -52,7 +51,7 @@
           Every complete graph $K_n$ with $n \ge 3$ and every cycle is Hamiltonian, and so is the cube; one Hamiltonian cycle is highlighted below. The Petersen graph is not Hamiltonian.
 
           The complete bipartite graph $K_{s,t}$ is Hamiltonian exactly when $s = t \ge 2$: a cycle in a bipartite graph alternates between the two partite sets, so a Hamiltonian cycle needs them to have the same size.`,
-        figures: [{graph: CUBE, caption: 'A Hamiltonian cycle of the cube', alt: 'The cube with the cycle a, b, f, e, h, g, c, d highlighted'}]},
+        figures: [{graph: CUBE, walker: {at: 'a', path: ['b', 'f', 'e', 'h', 'g', 'c', 'd', 'a']}, caption: 'A Hamiltonian cycle of the cube', alt: 'The cube; the walker goes around the cycle a, b, f, e, h, g, c, d'}]},
 
       {title: 'A test for NOT Hamiltonian',
         body: r`

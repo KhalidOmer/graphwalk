@@ -43,6 +43,7 @@ window.GW = window.GW || {};
   GW.walkerArt = limb('leg', -2.6, -15, -4, -1.5) + limb('leg', 2.6, -15, 4, -1.5) + limb('arm', -5.5, -26, -10, -17) + limb('arm', 5.5, -26, 10, -17) +
     `<rect class="shirt" x="-6.5" y="-29" width="13" height="16" rx="4.5"/><circle class="face" cy="-36" r="7.2"/><path class="hair" d="M-7.6 -36.5 A7.6 7.6 0 0 1 7.6 -36.5 Q2 -38.5 0 -41 Q-3 -38 -7.6 -36.5 Z"/>
     <g class="eyes"><circle cx="-2.6" cy="-35.4" r="1.1"/><circle cx="2.6" cy="-35.4" r="1.1"/></g><path class="smile" d="M-2.6 -32.6 Q0 -30.6 2.6 -32.6"/>`;
+  GW.walkerSize = VR => VR > 17 ? 1.15 : 0.85;   // in lesson figures, from the vertex radius
   GW.walkerSvg = k => `<g class="walker" aria-hidden="true"><g class="bob"><g transform="scale(${k})">${GW.walkerArt}</g></g></g>`;
   GW.walkerPose = (el, x, y, sw = 0, go = false) => {
     el.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
@@ -134,9 +135,13 @@ window.GW = window.GW || {};
       const VR = dots ? 7 : wide ? 20 : 17;   // vertex radius
       const pad = showBadges || opts.badgeRoom ? (W < 240 ? 36 : 42) : dots ? 20 : 32;
       // spec.square: draw in a centered square, so that circles stay round in wide boxes.
-      const side = Math.min(W, H) - 2 * pad, ox = (W - side) / 2, oy = (H - side) / 2;
-      const P = spec.square ? (v => [ox + v.x * side, oy + v.y * side]) : (v => [pad + v.x * (W - 2 * pad), pad + v.y * (H - 2 * pad)]);
-      frame = spec.square ? {x0: ox, y0: oy, w: side, h: side} : {x0: pad, y0: pad, w: W - 2 * pad, h: H - 2 * pad};
+      const side = Math.min(W, H) - 2 * pad, ox = (W - side) / 2;
+      frame = spec.square ? {x0: ox, y0: (H - side) / 2, w: side, h: side} : {x0: pad, y0: pad, w: W - 2 * pad, h: H - 2 * pad};
+      const P = v => [frame.x0 + v.x * frame.w, frame.y0 + v.y * frame.h];
+      // opts.walkOn: vertices the walker will stand on; the figure grows at the top until there is room for it.
+      const head = opts.walkOn ? Math.ceil(Math.max(0, 44 * GW.walkerSize(VR) + VR + 6 - Math.min(...opts.walkOn.map(id => P(byId[id])[1])))) : 0;
+      frame.y0 += head;
+      if (head) box.style.height = H + head + 'px';
       const focusKey = document.activeElement && box.contains(document.activeElement) ? document.activeElement.dataset.k : null;
       let out = `<defs><marker id="${mid}n" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker><marker id="${mid}s" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path class="ah s" d="M0,0 L10,5 L0,10 z"/></marker></defs>`;
       const L = links();
@@ -196,7 +201,7 @@ window.GW = window.GW || {};
             const [wx, wy] = wraps[k], [x1, y1] = P(byId[l.a]), [x2, y2] = P(byId[l.b]);
             const segs = [];
             for (const i of wx ? [0, -wx] : [0]) for (const j of wy ? [0, -wy] : [0]) segs.push(`M ${x1 + i * rw} ${y1 + j * rh} L ${x2 + (wx + i) * rw} ${y2 + (wy + j) * rh}`);
-            out += `<path class="${cls}" clip-path="url(#${mid}c)" d="${segs.join(' ')}"/>`;
+            out += `<path class="${cls}" data-e="${GW.esc(k)}" clip-path="url(#${mid}c)" d="${segs.join(' ')}"/>`;
             return;
           } else if (l.a === l.b) {
             // Loop: a small circle on the outer side of the vertex; further loops turn around it.
@@ -225,7 +230,7 @@ window.GW = window.GW || {};
             labPos[k] = off === 0 ? [x1 + (x2 - x1) * lt, y1 + (y2 - y1) * lt] : [0.25 * x1 + 0.5 * cx + 0.25 * x2, 0.25 * y1 + 0.5 * cy + 0.25 * y2];
           }
           const arrow = dir && l.a !== l.b ? ` marker-end="url(#${mid}${hot ? 's' : 'n'})"` : '';
-          out += `<path class="${cls}" d="${d}"${arrow}/>`;
+          out += `<path class="${cls}" data-e="${GW.esc(k)}" d="${d}"${arrow}/>`;
           if (mode === 'edges' || mode === 'orient' || mode === 'paint' || mode === 'contract' || (mode === 'build' && added.has(k)) || (removing && removeWhat === 'edges')) {
             const name = GW.edgeLabel(k);
             out += `<path class="eh" data-k="e:${GW.esc(k)}" tabindex="0" role="button" aria-label="${directed ? 'arc' : 'edge'} ${GW.esc(name)}${wts[k] != null ? ', weight ' + wts[k] : ''}${sel.has(k) ? ', selected' : ''}${mode === 'paint' ? ', ' + (paint[k] ? GW.paintNames[paint[k] - 1] : 'not painted') : ''}" d="${d}"/>`;
@@ -243,14 +248,14 @@ window.GW = window.GW || {};
         const [x1, y1] = P(byId[l.a]), [x2, y2] = P(byId[l.b]);
         const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, tw = 10 + 8 * String(w).length;
         const dup = wts[l.k] == null && (seen[d] > 1 || d === 0);
-        out += `<g class="wt${dup ? ' dup' : ''}" aria-hidden="true"><rect x="${mx - tw / 2}" y="${my - 11}" width="${tw}" height="22" rx="6"/><text x="${mx}" y="${my + 0.5}">${GW.esc(w)}</text></g>`;
+        out += `<g class="wt${dup ? ' dup' : ''}" data-e="${GW.esc(l.k)}" aria-hidden="true"><rect x="${mx - tw / 2}" y="${my - 11}" width="${tw}" height="22" rx="6"/><text x="${mx}" y="${my + 0.5}">${GW.esc(w)}</text></g>`;
       }
       // spec.edgeLabels: a short label for each edge of a multigraph, in the order of spec.edges (drawn on the edge).
       if (multi && spec.edgeLabels) L.forEach((l, i) => {
         const p = labPos[l.k], t = spec.edgeLabels[i];
         if (!p || t == null) return;
         const tw = 10 + 7 * String(t).length;
-        out += `<g class="wt el" aria-hidden="true"><rect x="${p[0] - tw / 2}" y="${p[1] - 9}" width="${tw}" height="18" rx="5"/><text x="${p[0]}" y="${p[1] + 0.5}">${GW.esc(t)}</text></g>`;
+        out += `<g class="wt el" data-e="${GW.esc(l.k)}" aria-hidden="true"><rect x="${p[0] - tw / 2}" y="${p[1] - 9}" width="${tw}" height="18" rx="5"/><text x="${p[0]}" y="${p[1] + 0.5}">${GW.esc(t)}</text></g>`;
       });
       for (const v of verts) {
         const [x, y] = P(v);
@@ -293,11 +298,11 @@ window.GW = window.GW || {};
             const a = t * Math.PI / 8;
             const bx = x + Math.cos(a) * (VR + 12), by = y + Math.sin(a) * (VR + 12);
             const clear = used.length ? Math.min(...used.map(u => angDiff(a, u))) : Math.PI;
-            const inside = bx >= 13 && bx <= W - 13 && by >= 13 && by <= H - 13;
+            const inside = bx >= 13 && bx <= W - 13 && by >= 13 && by <= H + head - 13;
             const score = Math.min(clear, Math.PI / 2) * 2 - angDiff(a, outward) * 0.35 - (inside ? 0 : 5);
             if (score > bestScore) { bestScore = score; best = [bx, by]; }
           }
-          const bx = Math.min(W - 13, Math.max(13, best[0])), by = Math.min(H - 13, Math.max(13, best[1]));
+          const bx = Math.min(W - 13, Math.max(13, best[0])), by = Math.min(H + head - 13, Math.max(13, best[1]));
           const d = showDeg ? L.reduce((n, l) => n + (l.a === v.id) + (l.b === v.id), 0) : badges[v.id];
           if (d === undefined) return;
           out += `<g class="dg" aria-hidden="true"><circle cx="${bx}" cy="${by}" r="11.5"/><text x="${bx}" y="${by + 0.5}">${GW.esc(d)}</text></g>`;
@@ -305,7 +310,7 @@ window.GW = window.GW || {};
       }
       svg.innerHTML = out;
       if (focusKey) { const el = svg.querySelector(`[data-k="${CSS.escape(focusKey)}"]`); if (el) el.focus(); }
-      opts.onDraw && opts.onDraw(svg, id => P(byId[id]), VR);   // figures that draw themselves (GW.figures)
+      opts.onDraw && opts.onDraw(svg, id => P(byId[id]), VR, L);   // figures that draw themselves (GW.figures)
     }
 
     function act(k) {

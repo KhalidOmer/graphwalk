@@ -3,9 +3,9 @@
 {
   const r = String.raw;
 
-  // H: the graph used on the idea cards. The room above u is for the walker.
-  const H = {ratio: 0.55, vertices: [
-    {id: 'u', x: 0.12, y: 0.28}, {id: 'v', x: 0.12, y: 0.96}, {id: 'w', x: 0.55, y: 0.62}, {id: 'x', x: 0.92, y: 0.62}
+  // H: the graph used on the idea cards.
+  const H = {ratio: 0.5, vertices: [
+    {id: 'u', x: 0.12, y: 0.1}, {id: 'v', x: 0.12, y: 0.9}, {id: 'w', x: 0.55, y: 0.5}, {id: 'x', x: 0.92, y: 0.5}
   ], edges: ['uv', 'uw', 'vw', 'wx']};
   // The same drawing with four people in place of the letters (idea 1).
   const WHO = {u: 'Uma', v: 'Vera', w: 'Walid', x: 'Xia'};
@@ -56,7 +56,7 @@
           Uma, Vera and Walid all know each other. Xia is new here and knows only Walid.
 
           We can draw this: a small circle for each person, and a line between two people when they know each other.`,
-        figures: [{graph: PEOPLE, draw: true, walker: {at: 'u', path: ['w', 'x']}, alt: 'Four circles named Uma, Vera, Walid and Xia. Lines join Uma and Vera, Uma and Walid, Vera and Walid, and Walid and Xia. A little person, the walker, goes from Uma to Walid and then to Xia.'}],
+        figures: [{graph: PEOPLE, walker: {at: 'u', path: ['w', 'x']}, alt: 'Four circles named Uma, Vera, Walid and Xia. Lines join Uma and Vera, Uma and Walid, Vera and Walid, and Walid and Xia. A little person, the walker, goes from Uma to Walid and then to Xia.'}],
         after: r`
           Uma has some news for Xia, but they do not know each other, so no line joins them. The little **walker** in the drawing takes the news along the lines instead: first to Walid, then on to Xia.
 
@@ -69,7 +69,7 @@
           We write the edge $\{u, v\}$ simply as $uv$. A set has no order, so $uv$ and $vu$ name the same edge.
 
           To draw a graph, we draw a small circle for each vertex and a line between two circles for each edge. Here is a graph $H$:`,
-        figures: [{graph: H, draw: true, alt: 'Graph H with vertices u, v, w, x and edges uv, uw, vw, wx'}],
+        figures: [{graph: H, alt: 'Graph H with vertices u, v, w, x and edges uv, uw, vw, wx'}],
         after: r`
           Here $V(H) = \{u, v, w, x\}$ and $E(H) = \{uv, uw, vw, wx\}$.
 
@@ -88,7 +88,7 @@
           If $uv$ is an edge, then $u$ and $v$ are **adjacent** vertices, and the edge $uv$ **joins** $u$ and $v$. Two vertices that are not joined by an edge are **nonadjacent**.
 
           A vertex and an edge are **incident** when the vertex is one of the edge's two ends: both $u$ and $v$ are incident with $uv$. Two different edges that share a vertex, such as $uw$ and $wx$, are **adjacent edges**.`,
-        figures: [{graph: H, draw: true, walker: {at: 'u'}, alt: 'Graph H again'}],
+        figures: [{graph: H, walker: {at: 'u'}, alt: 'Graph H again'}],
         after: r`In $H$, the vertex $w$ is adjacent to $u$, $v$ and $x$, while $u$ and $x$ are nonadjacent.`},
 
       {title: 'A drawing is not the graph',
@@ -97,8 +97,8 @@
 
           Both drawings below show the same graph, with vertex set $\{w, x, y, z\}$ and edge set $\{wx, wy, xz, yz\}$.`,
         figures: [
-          {graph: K1, draw: true, caption: 'Two lines cross, but the crossing point is not a vertex.', alt: 'Drawing with a crossing'},
-          {graph: K2, draw: true, caption: 'The same graph, drawn with no crossing.', alt: 'Drawing without a crossing'}
+          {graph: K1, caption: 'Two lines cross, but the crossing point is not a vertex.', alt: 'Drawing with a crossing'},
+          {graph: K2, caption: 'The same graph, drawn with no crossing.', alt: 'Drawing without a crossing'}
         ]},
 
       {title: 'Graphs as models',

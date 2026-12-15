@@ -47,7 +47,7 @@
           In a **digraph** (directed graph) $D$, the edges have directions. $D$ has a set of vertices and a set of **arcs**: ordered pairs $(u, v)$ of distinct vertices, drawn as arrows from $u$ to $v$. The arcs $(u, v)$ and $(v, u)$ are different, and a digraph may contain both.
 
           The **outdegree** $${od}\\, v$ is the number of arcs that start at $v$, and the **indegree** $${id}\\, v$ is the number that end at $v$.`,
-        figures: [{graph: DG, alt: 'A digraph on u, v, w, x'}],
+        figures: [{graph: DG, walker: {at: 'v', path: ['x', 'w', 'u']}, caption: 'The walker follows every arrow in its own direction.', alt: 'A digraph on u, v, w, x; the walker follows the arcs from v to x, from x to w and from w to u'}],
         after: `Here $${od}\\, v = 2$ (arcs to $w$ and $x$) and $${id}\\, v = 1$ (the arc from $u$).`},
 
       {title: 'Counting arcs',
