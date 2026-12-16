@@ -22,6 +22,7 @@ The site is plain HTML, CSS and JavaScript with no build step. Open `index.html`
 
 - `content/course.js`: the list of units and lessons shown on the home page.
 - `content/lessons/`: one file per lesson (for example `1-1.js` for Section 1.1).
+- `content/words.js`: the word list, one line per word, each pointing at the idea card that introduces it.
 - `js/`: the site itself (graph tool, exercise types, lesson player, saved progress).
 - `css/app.css`: the look of the site.
 - `vendor/katex/`: KaTeX, which typesets the maths.
@@ -67,9 +68,11 @@ Edges can be written `'ab'`, `'a-b'`, `['a', 'b']`, and arcs of a digraph (`dire
 
 1. List it in its unit in `content/course.js`.
 2. Copy `content/lessons/1-1.js` to a new file named after the lesson's id in `content/course.js` and rewrite it. The page loads every lesson listed in `content/course.js`.
+3. Add its new words to `content/words.js`.
+4. If an exercise only makes sense right after the one before it ("On the same graph..."), give it `follows: true`: the daily review then leaves it out.
 
 ## Testing
 
-Open `tests.html` in a browser. It gives each exercise's model solution to that exercise's checker and lists any that are rejected, and any lesson in `content/course.js` whose file did not load. Run it after changing a lesson or anything in `js/`.
+Open `tests.html` in a browser. It gives each exercise's model solution to that exercise's checker and lists any that are rejected, and any lesson in `content/course.js` whose file did not load. It also checks that each word in `content/words.js` points at an idea card that mentions it. Run it after changing a lesson or anything in `js/`.
 
 Progress is stored in each student's own browser; there are no accounts.

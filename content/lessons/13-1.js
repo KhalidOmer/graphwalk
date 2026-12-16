@@ -132,7 +132,7 @@
         hints: ['A queen in the center attacks 16 of the 24 other squares.', 'Put one queen in the center. Which squares are left?'],
         explain: r`For example, queens on c3, a1 and e5: the center and two opposite corners. The queen on c3 leaves only the eight squares a knight's move away, and the corner queens pick those up. There are 186 ways to do it with 3 queens and none with 2.`},
 
-      {id: 'queens8', name: 'Five queens', type: 'board', n: 8, queens: 5,
+      {id: 'queens8', follows: true, name: 'Five queens', type: 'board', n: 8, queens: 5,
         prompt: r`Now the real thing: place **5 queens** on the $8 \times 8$ board so that every square holds a queen or is attacked by one.`,
         answer: ['a1', 'c3', 'd4', 'e5', 'g7'],
         hints: ['Queens near the center attack the most squares. Keep them off the same lines, so that they do not waste attacks on one another.', 'Watch the squares with red outlines: they are the ones still uncovered. Move one queen at a time.'],

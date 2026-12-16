@@ -88,7 +88,7 @@
         hints: ['Start with the lightest edges: there are three of weight 2, in any order.', 'Before adding an edge, check whether its ends are already joined by edges you have chosen.'],
         explain: r`One run: $bd$, $cd$, $fg$ (weight 2, in any order), then $ac$ and $de$ (weight 3, in any order). Next come the two edges of weight 4: $ab$ is skipped, because $a, c, d, b$ already joins its ends, and $df$ is added. That is 6 edges, so the algorithm stops. Total weight: 16.`},
 
-      {id: 'prim', name: "Run Prim's algorithm", type: 'trace', algorithm: 'prim', start: 'g',
+      {id: 'prim', follows: true, name: "Run Prim's algorithm", type: 'trace', algorithm: 'prim', start: 'g',
         prompt: r`Now run Prim's algorithm on the same graph, starting at $g$: tap the edges in the order the algorithm adds them.`,
         graph: BIG, alt: 'The same weighted graph: tap the edges in order, starting from g',
         hints: [r`From $g$, the lightest edge is $fg$.`, 'At each step, look only at edges with exactly one end in the tree built so far.'],
@@ -105,7 +105,7 @@
         hints: ["Run Kruskal's algorithm: list the edges from lightest to heaviest.", 'A spanning tree of this graph has 5 edges.'],
         explain: r`Kruskal's algorithm takes $st$ (1), $pu$ (2), $pr$ (2), $qr$ (3) and $ps$ (3). That is 5 edges, of total weight $1 + 2 + 2 + 3 + 3 = 11$.`},
 
-      {id: 'why-skip', name: 'Choose the reason', type: 'choice',
+      {id: 'why-skip', follows: true, name: 'Choose the reason', type: 'choice',
         prompt: r`When Kruskal's algorithm reaches the edge $ab$ (weight 4) in the graph of the earlier exercise, it skips it. Why?`,
         figures: [{graph: BIG, caption: 'The graph from the Kruskal exercise', alt: 'The weighted graph on seven vertices'}],
         options: [

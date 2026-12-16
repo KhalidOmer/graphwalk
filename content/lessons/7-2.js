@@ -97,7 +97,7 @@
         hints: ['Rank the players $a, b, c, d$; every arc goes from the higher-ranked player to the lower one.'],
         explain: r`Rank the vertices, for example $a, b, c, d$, and direct every edge from the earlier vertex to the later one. There is then no directed cycle, so by Theorem 7.6 the tournament is transitive.`},
 
-      {id: 'orient-strong', name: 'A strong tournament', type: 'orient',
+      {id: 'orient-strong', follows: true, name: 'A strong tournament', type: 'orient',
         prompt: r`Now direct every edge of $K_4$ so that the tournament is **strong**.`,
         graph: K4, alt: 'K4 on a, b, c, d: tap edges to direct them',
         answer: ['a>b', 'b>c', 'c>d', 'd>a', 'a>c', 'b>d'],
