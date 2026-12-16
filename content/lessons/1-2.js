@@ -102,7 +102,7 @@
         hints: ['List the edges $W$ uses: $ab$, $bc$, ... Are any repeated? Are any vertices repeated?'],
         explain: r`$W$ uses the edges $ab, bc, cd, db, be$: five different edges, so it is an $a$–$e$ trail of length 5. It visits $b$ twice, so it is not a path, and it is not closed.`},
 
-      {id: 'trace-path', name: 'Trace a path', type: 'walk',
+      {id: 'trace-path', follows: true, name: 'Trace a path', type: 'walk',
         prompt: r`On the same graph, trace an $a$–$f$ **path** of length exactly **4**.`,
         graph: M, alt: 'Graph G: tap vertices in order to trace a walk',
         answer: ['a', 'b', 'c', 'd', 'f'],

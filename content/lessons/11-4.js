@@ -51,7 +51,7 @@
         hints: ['First find the Erdős number 1 people: the neighbors of $E$.', 'Erdős number 2 means a co-author of a co-author of Erdős, but not a co-author of Erdős.'],
         explain: r`$a$, $b$ and $c$ have Erdős number 1. Their other co-authors, $d$ and $e$, have Erdős number 2. ($a$ and $b$ wrote a paper together, but they both still have Erdős number 1.)`},
 
-      {id: 'h', name: 'How far from Erdős?', type: 'number',
+      {id: 'h', follows: true, name: 'How far from Erdős?', type: 'number',
         prompt: r`In the same graph, what is the Erdős number of $h$?`,
         figures: [{graph: COLLAB, alt}],
         answer: dist.h,

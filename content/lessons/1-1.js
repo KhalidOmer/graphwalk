@@ -159,7 +159,7 @@
         hints: ['Two vertices are adjacent when an edge joins them. Follow each line that ends at $d$.'],
         explain: r`The edges at $d$ are $bd$, $cd$ and $de$, so the vertices adjacent to $d$ are $b$, $c$ and $e$.`},
 
-      {id: 'incident-b', name: 'Edges incident with b', type: 'pick', pick: 'edges',
+      {id: 'incident-b', follows: true, name: 'Edges incident with b', type: 'pick', pick: 'edges',
         prompt: r`Now tap every edge of $G$ that is incident with $b$.`,
         graph: G, alt: 'Graph G: tap edges to select them',
         answer: ['ab', 'bc', 'bd', 'be'],

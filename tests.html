@@ -8,13 +8,14 @@
 </head>
 <body>
 <h1>Graphwalk tests</h1>
-<p>Feeds each exercise's model solution to its checker. Every one should be accepted. Open this page after changing a checker or a lesson.</p>
+<p>Feeds each exercise's model solution to its checker. Every one should be accepted. Also checks the word list. Open this page after changing a checker or a lesson.</p>
 <div id="out">Running&hellip;</div>
 <script src="js/text.js"></script>
 <script src="js/graph.js"></script>
 <script src="js/exercises.js"></script>
 <script src="js/store.js"></script>
 <script src="content/course.js"></script>
+<script src="content/words.js"></script>
 <script>
 {
   const gOf = s => ({V: s.vertices.map(v => String(v.id)), E: (s.edges || []).map(s.directed ? GW.arcKey : GW.edgeKey)});
@@ -47,11 +48,22 @@
       catch (e) { fails.push(`${id} / ${ex.id} (${ex.type}): crashed: ${e.message}`); }
     }
   }
+  // The word list: no term twice, and each one points at an idea card that mentions it.
+  const low = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const seen = new Set();
+  for (const [t, l, k, d] of GW.words) {
+    const x = GW.lessons[l] && GW.lessons[l].ideas[k - 1];
+    if (seen.has(low(t))) fails.push(`words.js: ${t} is listed twice`);
+    seen.add(low(t));
+    if (!x) fails.push(`words.js: ${t} points at idea ${k} of lesson ${l}, which does not exist`);
+    else if (!low(x.title + x.body + (x.after || '')).includes(low(t).replace(/^\$.\$-/, '').split(/[ -]/)[0].slice(0, 6))) fails.push(`words.js: idea ${k} of lesson ${l} does not mention ${t}`);
+    if (GW.md(d).includes('katex-error')) fails.push(`words.js: the maths of ${t} has an error`);
+  }
   const skip = Object.entries(skipped).map(([t, k]) => `${k} ${t}`).join(', ');
   document.getElementById('out').innerHTML =
     (fails.length ? `<p class="bad"><b>${fails.length} failed</b> of ${n} checked.</p><ul>${fails.map(f => `<li>${GW.esc(f)}</li>`).join('')}</ul>`
                   : `<p class="ok"><b>All ${n} model solutions accepted.</b></p>`) +
-    `<p>Not checked automatically (no single right answer): ${skip || 'none'}.</p>`;
+    `<p>Not checked automatically (no single right answer): ${skip || 'none'}.</p><p>Word list: ${GW.words.length} words checked.</p>`;
 }
 </script>
 </body>
