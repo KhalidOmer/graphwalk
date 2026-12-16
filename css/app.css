@@ -105,6 +105,8 @@ button{font:inherit;color:inherit}
 :is(.walker,.ms) .hair{fill:light-dark(#4a2f20,#8a5a3c)}
 :is(.walker,.ms) .eyes{fill:#1a140e}
 :is(.walker,.ms) .smile{fill:none;stroke:#1a140e;stroke-width:1.1;stroke-linecap:round}
+.walker .pole{stroke:light-dark(#12304f,#e6ebf0);stroke-width:1.8;stroke-linecap:round}
+.walker .flag{fill:var(--u)}
 .walker{pointer-events:none}
 .walker .bob{animation:bob 2.6s ease-in-out infinite}
 .walker.go .bob{animation:none}

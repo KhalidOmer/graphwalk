@@ -138,7 +138,7 @@
 
     // The walker stands on the next stop; with everything finished, at the end of the course.
     const at = here ? C.units.findIndex(u => u.n === here) : doneCount ? C.units.length - 1 : 0;
-    courseGraph(app.querySelector('.cg'), unitState, {walker: {at, from: at}});
+    courseGraph(app.querySelector('.cg'), unitState, {walker: {at, from: at, flag: true}});
 
     const note = msg => { document.getElementById('ionote').textContent = msg; };
     document.getElementById('export').addEventListener('click', async () => {
@@ -176,7 +176,8 @@
      stands on it. On a phone the strip folds into two rows (units 1-7, then 8-13). */
   // opts.still: a picture only (no links to the units); opts.grow {i, from}: unit i's ring fills from the share `from`
   // (the finish screen); opts.label: the text by the next stop; opts.walker {at, from, cheer}: the walker walks from
-  // unit `from` to unit `at` along the route, or with cheer, hops on the spot when the two are the same.
+  // unit `from` to unit `at` along the route, or with cheer, hops on the spot when the two are the same; with flag,
+  // it holds a flag in the color of unit `at` (the home page).
   // The walker stands on the next stop; with every lesson finished, on the last unit.
   const walkerAt = st => { const h = st.findIndex(u => u.s === 'here'); return h >= 0 ? h : st.length - 1; };
   const WALK = {delay: 1350, edge: 560, cheer: 900};   // ms: after the ring fills, per edge walked, two hops on the spot
@@ -256,7 +257,7 @@
           out += `<text class="lab" text-anchor="${anchor}" x="${anchor === 'start' ? x - r : anchor === 'end' ? x + r : x}" y="${below ? y + r + 26 : y - r - 16}">${text}</text>`;
         }
       }
-      if (wk) out += GW.walkerSvg(ws);
+      if (wk) out += GW.walkerSvg(ws, wk.flag ? `<g style="${unitVars(wk.at)}"><line class="pole" x1="10" y1="-12" x2="10" y2="-45"/><path class="flag" d="M10 -45 L23 -40.5 L10 -36 Z"/></g>` : '');
       svg.innerHTML = out;
       geo = {P, r};
       if (!wk) return;

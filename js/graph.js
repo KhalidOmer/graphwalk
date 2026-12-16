@@ -44,7 +44,8 @@ window.GW = window.GW || {};
     `<rect class="shirt" x="-6.5" y="-29" width="13" height="16" rx="4.5"/><circle class="face" cy="-36" r="7.2"/><path class="hair" d="M-7.6 -36.5 A7.6 7.6 0 0 1 7.6 -36.5 Q2 -38.5 0 -41 Q-3 -38 -7.6 -36.5 Z"/>
     <g class="eyes"><circle cx="-2.6" cy="-35.4" r="1.1"/><circle cx="2.6" cy="-35.4" r="1.1"/></g><path class="smile" d="M-2.6 -32.6 Q0 -30.6 2.6 -32.6"/>`;
   GW.walkerSize = VR => VR > 17 ? 1.15 : 0.85;   // in lesson figures, from the vertex radius
-  GW.walkerSvg = k => `<g class="walker" aria-hidden="true"><g class="bob"><g transform="scale(${k})">${GW.walkerArt}</g></g></g>`;
+  // holds: drawing of something in the walker's right hand, which is at (10, -17).
+  GW.walkerSvg = (k, holds = '') => `<g class="walker" aria-hidden="true"><g class="bob"><g transform="scale(${k})">${GW.walkerArt}${holds}</g></g></g>`;
   GW.walkerPose = (el, x, y, sw = 0, go = false) => {
     el.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
     el.classList.toggle('go', go);
