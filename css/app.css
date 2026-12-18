@@ -184,6 +184,15 @@ button{font:inherit;color:inherit}
 /* lesson screen */
 .lesson{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%}
 .lbar{display:flex;align-items:center;gap:14px;padding:10px max(4vw,16px);border-bottom:1px solid var(--rule);box-shadow:inset 0 5px 0 var(--u,transparent)}
+/* "Save and leave": a bookmark, because the lesson keeps your place */
+.lbar .leave{flex:none;display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 14px 0 11px;border-radius:99px;border:2px solid var(--rule);color:var(--ink);text-decoration:none;font:700 15px var(--title);white-space:nowrap}
+.lbar .leave:hover{border-color:var(--soft)}
+.lbar .leave svg{width:15px;height:15px;fill:var(--u,var(--cobalt))}
+/* the note on the home page after leaving */
+.saved{display:flex;align-items:center;gap:10px;max-width:640px;margin:0 0 20px;padding:11px 16px;border-radius:12px;background:var(--cobalt-tint);font-size:16px;line-height:1.4}
+.saved svg{flex:none;width:22px;height:22px}
+.saved circle{fill:var(--cobalt)}
+.saved path{fill:none;stroke:var(--cobalt-ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .x{width:44px;height:44px;border-radius:10px;border:0;background:none;color:var(--soft);font-size:26px;line-height:1;cursor:pointer;text-decoration:none;display:grid;place-items:center}
 .x:hover{background:var(--card);color:var(--ink)}
 .prog{flex:1;height:12px;border-radius:99px;background:var(--ahead);overflow:hidden}
@@ -461,7 +470,12 @@ svg .vh:focus-visible{stroke:var(--sun);stroke-width:4}
   .look{padding:0 12px;font-size:14px}
   .word{grid-template-columns:minmax(0,1fr)}
   .acts .btn.primary{flex:1}
-  .lbar{gap:10px}
+  .lbar{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:"leave . pts look" "prog prog prog step";gap:8px 10px;padding-top:8px;padding-bottom:9px}
+  .lbar .leave{grid-area:leave}
+  .lbar .prog{grid-area:prog;align-self:center}
+  .lbar .step{grid-area:step;justify-self:end}
+  .lbar .chip{grid-area:pts;align-self:center}
+  .lbar .look{grid-area:look}
   .lbar .step{font-size:14px}
   .ms{gap:14px;padding:14px}
   .ms svg{width:60px;height:60px}

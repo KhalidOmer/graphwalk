@@ -44,6 +44,10 @@
       <a class="chip" href="#review">Review <b>${m.missed.length}</b></a></header>`;
   }
 
+  // Set by "Save and leave" in a lesson; the home page shows it once, at the top.
+  let savedNote = '';
+  const tick = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9"/><path d="M5.5 10.4l3 3 6-6.6"/></svg>';
+
   // The place kept in a lesson the student left before the end, if the lesson still has the same number of steps.
   const halfOf = id => { const p = S.half(id), L = GW.lessons[id]; return p && L && p.of === L.ideas.length + L.exercises.length ? p : null; };
   const placeName = (L, p) => p.i < L.ideas.length ? `idea ${p.i + 1} of ${L.ideas.length}` : p.i < p.of ? `practice ${p.i - L.ideas.length + 1} of ${L.exercises.length}` : '';
@@ -112,9 +116,10 @@
          <p style="margin-top:10px"><a class="btn ghost" href="#review">Practice ${m.missed.length === 1 ? 'it' : 'them'} again</a></p>`
       : '');
 
+    const saved = savedNote; savedNote = '';
     app.innerHTML = topBar() + `
       <main class="home">
-        <div class="intro">${intro}
+        <div class="intro">${saved ? `<p class="saved" role="status">${tick}<span>${saved}</span></p>` : ''}${intro}
           <div class="cg" role="group" aria-label="The course as a graph: one vertex for each unit, ${doneCount} of ${writtenCount} lessons finished"></div>
           <p class="cg-cap">${fresh ? `The course: ${C.units.length} units, one vertex each. Your walker starts at unit 1 and moves along as you finish lessons.` : `Each vertex is a unit: its ring fills as you finish its lessons, and it lights up in its own color when the unit is done. Select one to jump to it.`}</p></div>
         <aside class="side">
@@ -126,7 +131,7 @@
             <li>Each lesson follows one section of the book.</li>
             <li>Wrong answers cost nothing: try again, or ask for a hint.</li>
             <li>A first-try answer with no hints earns 10 points; any other correct answer earns 5.</li>
-            <li>Leave whenever you like: your place in the lesson is saved.</li>
+            <li>Tap "Save and leave" whenever you like: next time, the lesson opens where you stopped.</li>
           </ul></div>
         </aside>
         <ol class="line" aria-label="Course map">${stations}</ol>
@@ -394,10 +399,11 @@
     let {i, pts, firstTry, run, bestRun} = at;   // run: first tries in a row, without hints
     const marks = at.marks.slice();
     // used: the student has already had a hint or a wrong answer in the exercise they go on with
-    const keep = (i, used = false) => { if (cfg.keep) cfg.keep({i, of: steps.length - 1, pts, firstTry, run, bestRun, marks: marks.slice(), used}); };
+    let last = null;   // the place kept last, which "Save and leave" saves for certain
+    const keep = (i, used = false) => { last = {i, of: steps.length - 1, pts, firstTry, run, bestRun, marks: marks.slice(), used}; if (cfg.keep) cfg.keep(last); };
 
     app.innerHTML = `<div class="lesson"${cfg.unit >= 0 ? ` style="${unitVars(cfg.unit)}"` : ''}>
-      <div class="lbar"><a class="x" href="#home" aria-label="Leave. Your place is saved">&times;</a><div class="prog" role="progressbar" aria-label="Lesson progress"><i></i></div><span class="step"></span><span class="chip"><b id="pts">${pts}</b> pts</span><button type="button" class="look" hidden>Ideas</button></div>
+      <div class="lbar"><a class="leave" href="#home"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5h10v15l-5-3.6-5 3.6z"/></svg>Save and leave</a><div class="prog" role="progressbar" aria-label="Lesson progress"><i></i></div><span class="step"></span><span class="chip"><b id="pts">${pts}</b> pts</span><button type="button" class="look" hidden>Ideas</button></div>
       <div class="scroller"><div class="stage" tabindex="-1"></div></div>
       <div class="abar"><div class="fb" aria-live="polite"><div class="in"></div></div><div class="acts"></div></div>
     </div>`;
@@ -407,6 +413,9 @@
     const acts = app.querySelector('.acts');
     const bar = app.querySelector('.prog i');
     const stepEl = app.querySelector('.lbar .step');   // "Idea 2 of 4", "Practice 3 of 7": where the student is in the lesson
+    // Everything is saved after each step and answer already; the button says so, and makes sure of it.
+    const leave = app.querySelector('.leave');
+    leave.addEventListener('click', () => { if (last && cfg.keep) cfg.keep(last, true); savedNote = cfg.savedNote && last ? cfg.savedNote(last) : ''; });
     const look = app.querySelector('.look');           // during practice: the ideas of the exercise's lesson, and any word of the course
     look.addEventListener('click', () => ideas(steps[i].lessonId));
 
@@ -553,6 +562,7 @@
 
     function finish() {
       stepEl.textContent = '';
+      leave.hidden = true;   // the finish screen has its own way back
       const best = nEx * (cfg.review ? 5 : 10);
       cfg.onDone && cfg.onDone(pts);
       const ms = cfg.milestone ? cfg.milestone() : null;
@@ -613,7 +623,9 @@
       unit: ui,
       at: halfOf(id),
       // Reading the ideas of a finished lesson again keeps no place; answering its exercises again does.
-      keep: p => { if (p.i > 0 && (!S.isDone(id) || p.marks.length)) S.keep(id, p); else S.drop(id); },
+      // force: the student tapped "Save and leave", so even a finished lesson read again keeps its place.
+      keep: (p, force) => { if (p.i > 0 && (force || !S.isDone(id) || p.marks.length)) S.keep(id, p); else S.drop(id); },
+      savedNote: p => p.i > 0 ? `Saved. ${L.sec ? 'Section ' + L.sec : 'This lesson'} will open again at ${placeName(L, p) || 'its result'}${p.pts ? `, with your ${p.pts} points` : ''}.` : '',
       restart: () => { S.drop(id); lesson(id); },
       onDone: pts => {
         before = {st: unitStates(), core: coreDone(), any: Object.keys(S.get().done).length, nxt: nextLesson()};
@@ -663,7 +675,8 @@
       app.innerHTML = topBar() + `<main class="home" style="grid-template-columns:minmax(0,1fr)"><div class="intro"><h1>Review</h1><p>You have no missed exercises right now. The ones you miss are saved here.</p>${dailyBox()}<p><a class="btn ghost" href="#home">Back to the course map</a></p></div></main>`;
       return;
     }
-    player({steps: items, review: true, onAnswer: (s, pts) => S.addPoints(pts), doneTitle: 'Review finished'});
+    player({steps: items, review: true, onAnswer: (s, pts) => S.addPoints(pts), doneTitle: 'Review finished',
+      savedNote: () => 'Saved. Your points are kept, and the exercises you have not solved yet are still in Review.'});
   }
 
   /* ---------- daily review: five exercises from lessons finished on earlier days ---------- */
@@ -711,6 +724,7 @@
     player({
       steps: dailySteps(d.items), review: true, daily: true,
       at: d.at, keep: p => S.keepDaily(p),
+      savedNote: p => p.i > 0 ? `Saved. Today's review will go on at question ${p.i + 1} of ${p.of}.` : '',
       onAnswer: (s, pts) => { S.addPoints(pts); S.saw(s.lessonId, s.ex.id); },
       doneText: () => { const n = S.streak(); return `${n > 1 ? `You have practiced ${n} days in a row. ` : ''}Tomorrow there will be new questions.`; },
       doneTitle: 'Today\'s review is done'
