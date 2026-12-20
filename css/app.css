@@ -77,26 +77,41 @@ button{font:inherit;color:inherit}
 .next .btn{background:var(--cobalt-ink);color:var(--cobalt);width:100%}
 .only-s{display:none}
 /* the course graph at the top of the home page */
-.cg{position:relative;height:246px;margin-top:18px}
+.cg{position:relative;height:246px;margin-top:18px;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1.5px var(--ink)}
 .cg svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.cg .rail{stroke:var(--ahead);stroke-width:2.5}
-.cg .zig{stroke:var(--ahead);stroke-width:5;stroke-linecap:round}
-.cg .zig.on{stroke:var(--cobalt);stroke-width:7}
+.cg .land{fill:light-dark(#cfe2ea,#1b2b36)}
+.cg .grid{stroke:light-dark(#e6f0f4,#253844);stroke-width:2.4}
+.cg .park{fill:light-dark(#a9d3ab,#24452f)}
+.cg .bank{fill:none;stroke:light-dark(#8fc59b,#2e5a3d);stroke-linecap:round}
+.cg .river{fill:none;stroke:light-dark(#1d4a6b,#0d2c45);stroke-linecap:round}
+.cg .rname{font:700 7.6px var(--text);letter-spacing:2px;fill:#fff}
+.cg .deck{fill:#e9e2d3}
+.cg .rails{stroke:#8c7e66;stroke-width:1.6}
+.cg .edge{stroke:light-dark(#b6cfd8,#0e1a22);stroke-width:11.5;stroke-linecap:round}
+.cg .zig{stroke:light-dark(#fff,#c9d3db);stroke-width:9;stroke-linecap:round}
+.cg .zig.on{stroke:#f5cf5a}
+.cg .short{fill:none;stroke:light-dark(#7f9bab,#5d7a8a);stroke-width:1.8;stroke-dasharray:3 4}
+.cg .short.open{stroke:light-dark(#8a5a33,#d39a6a);stroke-width:2.2;stroke-dasharray:5 3.5}
+.cg .sign circle{fill:light-dark(#efe6d2,#3a3326);stroke:light-dark(#7f9bab,#5d7a8a);stroke-width:1.4}
+.cg .sign rect{fill:light-dark(#24324a,#c9d3db)}
+.cg .sign path{fill:light-dark(#9fb3bf,#5d7a8a)}
+.cg .sign.open circle{stroke:light-dark(#8a5a33,#d39a6a)}
+.cg .sign.open path{fill:light-dark(#8a5a33,#d39a6a)}
 .cg .u{cursor:pointer}
 .cg .u:focus{outline:none}
-.cg .b{fill:var(--vfill);stroke:var(--ahead);stroke-width:4}
+.cg .b{fill:#fff;stroke:#1d4a6b;stroke-width:3}
 /* each unit carries --u, its color, and --u-on, the text on it (set inline) */
-.cg .done .b{fill:var(--u);stroke:var(--u)}
+.cg .done .b{fill:var(--u);stroke:#fff}
 .cg .arc{fill:none;stroke:var(--u);stroke-width:4;pointer-events:none}
 .cg svg.big .b,.cg svg.big .arc{stroke-width:5}
 .cg .later .b{stroke-dasharray:4 4}
 .cg .u:hover .b,.cg .u:focus-visible .b{stroke:var(--ink)}
 .cg .halo{fill:var(--sun)}
-.cg .u text{font:800 16px var(--title);text-anchor:middle;dominant-baseline:central;fill:var(--ink);pointer-events:none}
+.cg .u text{font:700 19px Caveat,var(--title);text-anchor:middle;dominant-baseline:central;fill:#1d4a6b;pointer-events:none}
 .cg .done text{fill:var(--u-on)}
 .cg .later text{fill:var(--soft)}
-.cg svg.big .u text{font-size:19px}
-.cg .lab{font:700 15px var(--title);fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.cg svg.big .u text{font-size:23px}
+.cg .lab{font:700 21px Caveat,var(--title);fill:light-dark(#1d4a6b,#fff);paint-order:stroke;stroke:light-dark(#f3f8fa,#1b2b36);stroke-width:4px}
 /* the walker: a little person in a blue shirt; the face is yellow, like the ring that marks where you are */
 :is(.walker,.ms) :is(.leg,.arm){stroke:light-dark(#12304f,#e6ebf0);stroke-width:3.6;stroke-linecap:round}
 :is(.walker,.ms) .arm{stroke:var(--cobalt);stroke-width:3.2}
@@ -457,8 +472,8 @@ svg .vh:focus-visible{stroke:var(--sun);stroke-width:4}
   .top .hide-s{display:none}
   .only-s{display:inline}
   .cg{height:290px;margin-top:14px}
-  .cg .u text{font-size:14px}
-  .cg .lab{font-size:14px}
+  .cg .u text{font-size:17px}
+  .cg .lab{font-size:19px}
   .st{padding-left:58px}
   .ring{width:42px;height:42px;left:4px;font-size:15px;border-width:6px}
   .st::before{left:21px;width:6px}

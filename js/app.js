@@ -198,6 +198,53 @@
   // unit `from` to unit `at` along the route, or with cheer, hops on the spot when the two are the same; with flag,
   // it holds a flag in the color of unit `at` (the home page).
   // The walker stands on the next stop; with every lesson finished, on the last unit.
+  /* The course map is drawn as a small town: a street grid, parks, the Pregel river with a bridge where the route
+     crosses it (Königsberg), and a landmark by three units: pines (4 Trees), brick houses (9 Planarity), lamps
+     (13 Domination). Dashed footpaths lead from unit 3 to the units whose lessons only build on units 1-3; they are a
+     hint only (every unit stays open as before) and turn from faint to brown once unit 3 is finished. */
+  const SHORTCUTS = [5, 7, 8, 10, 11, 12];   // units 6, 8, 9, 11, 12, 13
+  const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const centre = (...q) => [q.reduce((t, p) => t + p[0], 0) / q.length, q.reduce((t, p) => t + p[1], 0) / q.length];
+  const pine = ([x, y], s) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s})"><rect x="-1" y="-3" width="2" height="4" fill="#6b4a2e"/><path d="M0 -17 L6 -7 H3.5 L7 -2 H-7 L-3.5 -7 H-6 Z" fill="#2f6b4a"/><path d="M0 -17 L6 -7 H3.5 L7 -2 H0 Z" fill="#23573b"/></g>`;
+  const house = ([x, y], s, roof) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s})"><rect x="-7" y="-10" width="14" height="11" fill="#d0603f"/><path d="M-8.5 -9.5 L0 -16 L8.5 -9.5Z" fill="${roof}"/><rect x="-5.1" y="-7" width="3.2" height="3.4" fill="#fbe7c3"/><rect x="1.9" y="-7" width="3.2" height="3.4" fill="#fbe7c3"/><rect x="-1.6" y="-3" width="3.2" height="4" fill="#7a2f1f"/></g>`;
+  const lamp = ([x, y], s) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s})"><circle cy="-17" r="8" fill="#ffe27a" opacity=".55"/><rect x="-.9" y="-16" width="1.8" height="17" fill="#24324a"/><path d="M-3.5 -16 H3.5 L2.5 -20 H-2.5Z" fill="#24324a"/><circle cy="-17.5" r="1.8" fill="#ffd23f"/></g>`;
+  // Under the roads: the ground, parks, the river and its bridges, and the shortcuts.
+  function town(P, W, H, n, k, step, r, narrow, open) {
+    const tri = i => centre(P(i), P(i + 1), P(i + 2));
+    let out = `<defs><pattern id="gw-streets" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(14)"><rect class="land" width="26" height="26"/><path class="grid" d="M0 0 H26 M0 0 V26"/></pattern></defs>
+      <rect width="${W}" height="${H}" fill="url(#gw-streets)"/>`;
+    [0, 9].forEach(i => { const [x, y] = tri(i); out += `<ellipse class="park" cx="${x}" cy="${y}" rx="${step * 0.8}" ry="${r * 1.1}"/>`; });
+    // The river runs top to bottom through the middle of the route from unit 6 to unit 7 (and, on a phone, 8 to 9).
+    const cross = (narrow ? [5, 7] : [5]).map(i => mid(P(i), P(i + 1))), x0 = cross[0][0];
+    const pts = [[x0 + step * 0.35, -10], ...cross, [x0 - step * 0.45, H + 10]];
+    const d = pts.slice(1).reduce((t, b, j) => { const a = pts[j], m = (a[1] + b[1]) / 2; return `${t} C ${a[0]} ${m} ${b[0]} ${m} ${b[0]} ${b[1]}`; }, `M ${pts[0][0]} ${pts[0][1]}`);
+    const w = narrow ? 14 : 18;
+    out += `<path class="bank" d="${d}" stroke-width="${w + 12}"/><path class="river" id="gw-river" d="${d}" stroke-width="${w}"/>
+      <text class="rname" dy="2.8"><textPath href="#gw-river" startOffset="${narrow ? 52 : 27}%" text-anchor="middle">PREGEL RIVER</textPath></text>`;
+    (narrow ? [5, 7] : [5]).forEach(i => { const [a, b] = [P(i), P(i + 1)], [x, y] = mid(a, b), deg = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI, L = w + 16;
+      out += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${deg.toFixed(1)})"><rect class="deck" x="${-L / 2}" y="-8" width="${L}" height="16" rx="2"/><path class="rails" d="M${-L / 2} -6.5 H${L / 2} M${-L / 2} 6.5 H${L / 2}"/></g>`; });
+    // The shortcuts: on a phone they leave unit 3 together and split at a signpost; on a laptop each is an arc.
+    const from = P(2), cls = `short${open ? ' open' : ''}`, path = (a, c, b) => `<path class="${cls}" d="M${a[0].toFixed(1)} ${a[1].toFixed(1)} Q${c[0].toFixed(1)} ${c[1].toFixed(1)} ${b[0].toFixed(1)} ${b[1].toFixed(1)}"/>`;
+    if (narrow) {
+      const hub = [from[0], (P(1)[1] + P(k)[1]) / 2];
+      out += path(from, mid(from, hub), hub);
+      SHORTCUTS.forEach(i => { const t = P(i); out += path(hub, [hub[0] * 0.45 + t[0] * 0.55, hub[1] * 0.25 + t[1] * 0.75], t); });
+      out += `<g class="sign${open ? ' open' : ''}" transform="translate(${hub[0]} ${hub[1]})"><circle r="8"/><rect x="-.9" y="-15" width="1.8" height="15"/><path d="M1 -14 H9 L12 -11.5 L9 -9 H1Z M-1 -8 H-9 L-12 -5.5 L-9 -3 H-1Z"/></g>`;
+    } else {
+      let up = 0, down = 0;
+      SHORTCUTS.forEach(i => { const t = P(i), high = t[1] < from[1] + 1, peak = high ? from[1] - r - 6 - 7 * up++ : P(1)[1] + r + 8 + 7 * down++;
+        out += path(from, [(from[0] + t[0]) / 2, (4 * peak - from[1] - t[1]) / 2], t); });
+    }
+    return out;
+  }
+  // Over the roads, under the stops: the landmarks.
+  function townTop(P, n, k, narrow) {
+    const s = narrow ? 0.8 : 1, at = (q, dx, dy) => [q[0] + dx * s, q[1] + dy * s];
+    const trees = centre(P(3), P(4), P(5)), homes = centre(P(8), P(9), P(10)), lights = centre(P(10), P(11), P(12));
+    return [[-14, 4], [0, 0], [14, 4], [-7, 14], [7, 14]].map(([dx, dy]) => pine(at(trees, dx, dy), s)).join('')
+      + [[-16, 8, '#2e5e7a'], [0, 4, '#7a2f1f'], [16, 8, '#3d5a3a']].map(([dx, dy, c]) => house(at(homes, dx, dy), s, c)).join('')
+      + [[-12, 10], [12, 10]].map(([dx, dy]) => lamp(at(lights, dx, dy), s)).join('');
+  }
   const walkerAt = st => { const h = st.findIndex(u => u.s === 'here'); return h >= 0 ? h : st.length - 1; };
   const WALK = {delay: 1350, edge: 560, cheer: 900};   // ms: after the ring fills, per edge walked, two hops on the spot
   let cgObserver = null, cgFrame = 0;
@@ -236,7 +283,7 @@
       const W = box.clientWidth;
       if (!W) return;
       const narrow = W < 560, rows = narrow ? 2 : 1, k = Math.ceil(n / rows);
-      const r = narrow ? 15 : 22, dy = narrow ? 50 : 72, px = r + 8, gap = 2 * r + 46;
+      const r = narrow ? 15 : 22, dy = narrow ? 50 : 72, px = r + 14, gap = 2 * r + 46;
       const step = (W - 2 * px) / (k - 1);
       const strip = i => Math.floor(i / k);
       // Room above the top row for the walker, when it stands or walks there.
@@ -250,9 +297,9 @@
       svg.classList.toggle('big', !narrow);
       const st = i => state[i].s;
       const walked = i => st(i) === 'done' && ['done', 'here', 'part'].includes(st(i + 1));
-      let out = '';
-      for (let i = 0; i + 2 < n; i++) if (strip(i) === strip(i + 2)) { const [a, b] = [P(i), P(i + 2)]; out += `<line class="rail" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`; }
-      for (let i = 0; i + 1 < n; i++) { const [a, b] = [P(i), P(i + 1)]; out += `<line class="zig${walked(i) ? ' on' : ''}" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`; }
+      let out = town(P, W, H, n, k, step, r, narrow, st(2) === 'done');
+      for (let i = 0; i + 1 < n; i++) { const [a, b] = [P(i), P(i + 1)]; out += `<line class="edge" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/><line class="zig${walked(i) ? ' on' : ''}" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`; }
+      out += townTop(P, n, k, narrow);
       C.units.forEach((u, i) => {
         const [x, y] = P(i), {s, f} = state[i], c = 2 * Math.PI * r;
         const part = s !== 'done' && f > 0 ? `, ${Math.round(100 * f)}% of its lessons finished` : '';
