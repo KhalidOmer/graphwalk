@@ -1,7 +1,7 @@
 /* VOICE   everyday learning: calm, clear, confident; the working parts come first
    IDEA    a town map: the course is one road, units are stops, and the part you have walked is yellow
-   PICTURE the course map on the home page, framed on squared paper; in lessons, the graph you work on, large, on the
-           map's soft blue and with nothing else around it
+   PICTURE the course map on the home page; in lessons, the graph you work on, large, on the map's soft blue. No frames
+           or grids around them: space separates the parts
    COLOUR  warm paper with navy ink (deep ink at night); graphs on soft blue (--ground); blue buttons (--cobalt), vermilion
            for corrections, signal yellow only for "you are here" and the road walked
    TYPE    Caveat (handwriting) for page titles, Overpass for buttons, labels and every digit,
@@ -30,6 +30,7 @@
   --ahead:light-dark(#aab6c0,#4a5763);
   --edge:light-dark(#1d4a6b,#c9dbe6);
   --vfill:light-dark(#ffffff,#14202a);
+  --hair:light-dark(#e6e3d9,#2a343d);
   --ground:light-dark(#d5e6ed,#1b2f3b);
   --title:"Overpass",system-ui,sans-serif;
   --text:Digits,"Atkinson Hyperlegible",system-ui,sans-serif;
@@ -51,16 +52,10 @@ button{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 [hidden]{display:none!important}
 
-/* the paper pages (home and word list): squared paper, handwritten titles */
-body:has(#app>.top){
-  --line1:light-dark(#e3e7e9,#1f262e);--line2:light-dark(#eff0ee,#191f26);
-  background:linear-gradient(var(--line1) 1px,transparent 1px) 0 0/60px 60px,linear-gradient(90deg,var(--line1) 1px,transparent 1px) 0 0/60px 60px,
-    linear-gradient(var(--line2) 1px,transparent 1px) 0 0/12px 12px,linear-gradient(90deg,var(--line2) 1px,transparent 1px) 0 0/12px 12px,var(--bg)}
+/* home, word list and review */
 .top .brand,.home :is(h1,h2){font-family:Caveat,var(--title);font-weight:700;letter-spacing:0;line-height:1}
-.home h1{font-size:clamp(52px,6vw,70px)}
+.home h1{font-size:clamp(52px,6vw,70px);margin-left:-6px}
 .home h2{font-size:33px}
-.home .btn.ghost{border:1.5px solid var(--ink);background:var(--card)}
-.home .btn{border-radius:8px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
 /* buttons */
@@ -74,7 +69,7 @@ body:has(#app>.top){
 .btn.link{background:none;border:0;padding:0 6px;color:var(--soft);min-height:44px;font-family:var(--text);font-weight:400;text-decoration:underline}
 
 /* top bar */
-.top{display:flex;align-items:center;gap:4px;padding:6px max(4vw,16px);border-bottom:1.5px solid var(--ink);background:var(--bg);position:sticky;top:0;z-index:5}
+.top{display:flex;align-items:center;gap:4px;padding:10px max(4vw,16px) 6px;background:var(--bg);position:sticky;top:0;z-index:5}
 .brand{display:flex;align-items:center;gap:10px;font-size:33px;color:var(--ink);text-decoration:none;margin-right:auto}
 .brand svg{width:30px;height:30px}
 .chip{font-size:15px;color:var(--soft);white-space:nowrap}
@@ -84,31 +79,30 @@ body:has(#app>.top){
 .top a.chip:hover b{color:var(--cobalt)}
 
 /* home */
-.home{display:grid;grid-template-columns:minmax(0,1fr) 316px;column-gap:44px;max-width:1220px;margin:0 auto;padding:28px max(4vw,16px) 56px}
+.home{display:grid;grid-template-columns:minmax(0,1fr) 316px;column-gap:44px;max-width:1220px;margin:0 auto;padding:20px max(4vw,16px) 56px}
 .left{display:grid;gap:20px;align-content:start}
 .intro p{color:var(--soft);font-size:17px;margin:6px 0 0;max-width:640px}
 .intro h2{margin-top:26px}
 .intro .kick{font-size:15px;font-weight:700;margin:0 0 2px;color:var(--u-ink)}
-.side{align-self:start;display:grid;gap:22px}
+.side{align-self:start;display:grid;gap:32px}
 /* --u-ink: a unit color dark (or light) enough for text */
 .kick,.unit,.next{--u-ink:color-mix(in srgb,var(--u,var(--cobalt)),light-dark(#000,#fff) 30%)}
-.next{background:var(--card);border:1.5px solid var(--ink);border-radius:5px;padding:16px;box-shadow:4px 4px 0 light-dark(#1c243320,#0006)}
+.next{background:var(--card);border-radius:12px;padding:20px}
 .nh,.uh{display:flex;align-items:center;gap:14px}
-.home :is(.nh,.uh) .n{flex:none;font:700 56px/.85 Caveat,var(--title);color:var(--u-ink)}
+.home :is(.nh,.uh) .n{flex:none;font:700 56px/.85 Caveat,var(--title);color:var(--u-ink);margin-left:-6px}
 .next .lab{font-size:14px;color:var(--soft)}
 .next p{color:var(--soft);font-size:15px;margin:10px 0 12px}
 .next .btn{width:100%}
-/* the framed map with the card of the chosen unit */
-.plate{border:1.5px solid var(--ink);padding:3px;background:var(--bg)}
-.plate>*{border:1px solid var(--ink)}
-.unit{border-top:0;background:var(--card);padding:18px 22px}
+/* the map, and under it the chosen unit */
+.plate .cg{border-radius:8px}
+.unit{padding-top:8px}
 .uh p{font-size:15px;font-weight:700;margin:3px 0 0}
 .ubar{height:10px;border-radius:5px;background:light-dark(#e2e5e3,#333e49);margin:14px 0 12px;overflow:hidden}
 .ubar i{display:block;height:100%;border-radius:5px;background:var(--u)}
 .unit .ref,.unit .tip{font-size:15px;color:var(--soft);margin:0}
-.unit .tip{border-top:1px solid var(--rule);padding-top:10px;font-size:14px}
+.unit .tip{font-size:14px;margin-bottom:18px}
 .unit ul{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:34px}
-.unit li>*{display:flex;align-items:center;gap:11px;min-height:46px;padding:5px 0;border-top:1px solid var(--rule);font-size:16px;line-height:1.25;color:var(--ink);text-decoration:none}
+.unit li>*{display:flex;align-items:center;gap:11px;min-height:46px;padding:5px 0;border-top:1px solid var(--hair);font-size:16px;line-height:1.25;color:var(--ink);text-decoration:none}
 .unit li i{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--ahead);background:var(--vfill)}
 .unit li .s{flex:none;margin-left:auto;font-size:14px;color:var(--soft);white-space:nowrap}
 .unit a:hover .t{text-decoration:underline}
@@ -175,7 +169,6 @@ body:has(#app>.top){
 .walker .bob{animation:bob 2.6s ease-in-out infinite}
 .walker.go .bob{animation:none}
 @keyframes bob{50%{transform:translateY(-2px)}}
-.box{border-top:1.5px solid var(--ink);padding-top:14px}
 .box h2{margin-bottom:6px}
 .box p,.box li{font-size:15px;color:var(--soft)}
 .box p:last-child{margin-bottom:0}
@@ -202,12 +195,12 @@ body:has(#app>.top){
 .stamp.no :is(.se,.sg){stroke:var(--ahead);opacity:1}
 .stamp.no :is(.sv,.sa){fill:var(--ahead)}
 .stamp.no .sv.h{fill:var(--bg);stroke:var(--ahead)}
-.revlist li{display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid var(--rule);padding:6px 0}
+.revlist li{display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid var(--hair);padding:6px 0}
 
 .panel summary::after{content:"";flex:none;width:9px;height:9px;margin:0 6px;border:solid var(--soft);border-width:0 2.5px 2.5px 0;transform:translateY(-2px) rotate(45deg)}
 .panel [open]>summary::after{transform:translateY(2px) rotate(225deg)}
 .panel summary:hover::after{border-color:var(--ink)}
-.foot{max-width:1180px;margin:0 auto;padding:28px max(4vw,16px) 48px;border-top:1px solid var(--rule);font-size:14px;line-height:1.5;color:var(--soft);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:20px 48px}
+.foot{max-width:1180px;margin:0 auto;padding:28px max(4vw,16px) 48px;border-top:1px solid var(--hair);font-size:14px;line-height:1.5;color:var(--soft);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:20px 48px}
 .foot h3{color:var(--ink);font-size:16px;margin-bottom:8px}
 .foot p{margin:0 0 8px}
 .foot .acts-list{display:flex;flex-direction:column;align-items:flex-start}
@@ -282,7 +275,7 @@ body:has(#app>.top){
 /* long content fades out behind the buttons */
 .abar{position:relative;background:var(--bg);box-shadow:0 -8px 12px 2px var(--bg)}
 .abar:has(.acts:empty){display:none}
-.lesson .btn.ghost{border:1.5px solid light-dark(#8f99a3,#6a7885)}
+:is(.lesson,.home) .btn.ghost{border:1.5px solid light-dark(#8f99a3,#6a7885)}
 :is(.acts,.back,.gstatus) .btn.link{padding:0}
 .fb{display:none;max-width:800px;margin:0 auto;padding:4px 20px 0}
 .fb.show{display:block}
@@ -509,7 +502,6 @@ svg .vh:focus-visible{stroke:var(--sun);stroke-width:4}
   .cg{height:290px}
   .cg .u text{font-size:19px}
   .cg .rname{font-size:15px}
-  .unit{padding:16px}
   .unit ul{grid-template-columns:minmax(0,1fr)}
   .cg .lab{font-size:19px}
   .top{gap:0}
