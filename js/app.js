@@ -1,4 +1,4 @@
-/* Graphwalk app: home page (the course line), lesson player, reviews and word list. Routes: #home, #lesson-1-1, #review, #daily, #words. */
+/* Graphwalk app: home page (the course map and its unit card), lesson player, reviews and word list. Routes: #home, #lesson-1-1, #review, #daily, #words. */
 {
   const app = document.getElementById('app');
   const S = GW.store;
@@ -76,65 +76,62 @@
       ? `<h1>Learn graph theory by working on the graphs</h1>
          <p>One section of the book at a time: a few short ideas, then exercises you solve on the drawings themselves, by tapping vertices, picking edges and building your own. Every answer is checked as you go.</p>`
       : nxt
-        ? `<h1>${GW.esc(nxt.unit.title)}</h1><p>You are on unit ${nxt.unit.n} of ${C.units.length}, with ${lessonsLine}.</p>`
+        ? `<p class="kick" style="${unitVars(C.units.indexOf(nxt.unit))}">Unit ${nxt.unit.n} of ${C.units.length}</p><h1>${GW.esc(nxt.unit.title)}</h1><p>${lessonsLine}.</p>`
         : `<h1>You have walked the whole course</h1><p>${lessonsLine}. The daily review keeps it fresh.</p>`;
 
-    const stations = C.units.map((u, ui) => {
-      const ls = u.lessons || [], req = ls.filter(core);
-      const d = req.filter(l => S.isDone(l.id)).length;
-      // Colour the line only as far as the student has walked without gaps (optional lessons do not count).
-      let walked = 0; while (walked < req.length && S.isDone(req[walked].id)) walked++;
-      const fill = req.length ? Math.round(100 * walked / req.length) : 0;
-      const cls = ['st', u.n === here ? 'here' : '', req.length && d === req.length ? 'walked' : '', ls.some(written) ? '' : 'later'].join(' ');
-      const numbered = req.filter(l => l.sec);
-      const first = numbered.length ? numbered[0].sec : '', last = numbered.length ? numbered[numbered.length - 1].sec : '';
-      const secs = !numbered.length ? '' : first === last ? `, Section ${first}` : `, Sections ${first} to ${last}`;
-      const stops = ls.length ? `<ol class="stops">${ls.map(l => {
-        if (!written(l)) return `<li class="stop locked"><div><span>${l.sec ? l.sec + ' ' : ''}${GW.esc(l.title)}</span><span class="s">Not written yet</span></div></li>`;
-        const done = S.isDone(l.id);
-        const isNext = nxt && nxt.id === l.id;
-        const part = done ? null : halfOf(l.id);
-        const status = done ? (GW.lessons[l.id].selfStudy ? 'Done' : `Done, ${m.done[l.id].pts}&nbsp;pts`) : part ? 'Started' : isNext ? 'Next stop' : 'Open';
-        return `<li class="stop ${done ? 'done' : ''} ${isNext ? 'here' : ''}${l.optional ? ' optional' : ''}"><a href="#lesson-${l.id}"><span class="t">${l.sec ? l.sec + ' ' : ''}${GW.esc(l.title)}${l.optional ? ' <span class="tag">Optional</span>' : ''}</span><span class="s">${status}</span></a></li>`;
-      }).join('')}</ol>` : '';
-      // Only the units the student is working on start open; the others show their name and how far they are.
-      const open = u.n === here || (go && go.unit === u);
-      return `<li class="${cls}" id="unit-${u.n}" style="--fill:${fill}%;${unitVars(ui)}"><span class="ring" aria-hidden="true">${u.n}</span>
-        <details${open ? ' open' : ''}><summary class="head"><h3>${GW.esc(u.title)}</h3><span class="s">${d} of ${req.length}<span> lessons</span></span></summary>
-        <p class="ref">Chapter ${u.n}${secs}. ${GW.esc(u.about)}</p>${stops}</details></li>`;
-    }).join('');
+    // The card under the map: one unit, how much of it is finished, and its lessons.
+    const stand = here ? C.units.findIndex(u => u.n === here) : doneCount ? C.units.length - 1 : 0;
+    const showUnit = i => {
+      const u = C.units[i], ls = u.lessons || [], {d, t} = unitState[i], secs = ls.filter(l => core(l) && l.sec).map(l => l.sec);
+      const range = !secs.length ? '' : secs[0] === secs[secs.length - 1] ? `, Section ${secs[0]}` : `, Sections ${secs[0]} to ${secs[secs.length - 1]}`;
+      const lessons = ls.map(l => {
+        const name = `<span class="t">${l.sec ? l.sec + ' ' : ''}${GW.esc(l.title)}</span>`;
+        if (!written(l)) return `<li class="later"><div><i></i>${name}<span class="s">Not written yet</span></div></li>`;
+        const done = S.isDone(l.id), isNext = nxt && nxt.id === l.id;
+        const status = done ? (GW.lessons[l.id].selfStudy ? 'Done' : `Done, ${m.done[l.id].pts}&nbsp;pts`) : halfOf(l.id) ? 'Started' : isNext ? 'Next' : l.optional ? 'Optional' : 'Open';
+        return `<li class="${done ? 'done' : isNext ? 'now' : ''}"><a href="#lesson-${l.id}"><i>${done ? tick : ''}</i>${name}<span class="s">${status}</span></a></li>`;
+      }).join('');
+      const card = app.querySelector('.unit');
+      card.style.cssText = unitVars(i);
+      card.querySelector('.uh').innerHTML = `<span class="n" aria-hidden="true">${u.n}</span><div><h2><span class="sr">Unit ${u.n}: </span>${GW.esc(u.title)}</h2><p>${t && d === t ? `All ${t} lessons finished` : `${d} of ${t} ${t === 1 ? 'lesson' : 'lessons'} finished`}</p></div>`;
+      card.querySelector('.ub').innerHTML = `<div class="ubar" aria-hidden="true"><i style="width:${t ? 100 * d / t : 0}%"></i></div>
+        <p class="ref">Chapter ${u.n}${range}. ${GW.esc(u.about)}</p><ul>${lessons}</ul>`;
+    };
 
     const GL = go && GW.lessons[go.id], at = left && placeName(GL, left);
     const nextCard = go
-      ? `<div class="next"><div class="lab">${left ? 'Where you left off' : 'Next stop'}: ${go.sec ? 'Section ' + go.sec : 'end of Unit ' + go.unit.n}</div><h3>${GW.esc(go.title)}</h3>
+      ? `<div class="next" style="${unitVars(C.units.indexOf(go.unit))}"><div class="nh"><span class="n">${go.sec || go.unit.n}</span><div><div class="lab">${left ? 'Where you left off' : 'Next stop'}</div><h2>${GW.esc(go.title)}</h2></div></div>
           <p>${left ? (left.pts ? `${left.pts} points so far in this lesson.` : 'Your place is saved.') : GL.blurb ? GW.esc(GL.blurb) : `${GL.ideas.length} short ideas, then ${GL.exercises.length} exercises.`}</p>
-          <a class="btn" href="#lesson-${go.id}">${left ? (at ? `Continue at ${at}` : 'See your result') : doneCount ? 'Continue' : 'Start learning'}</a></div>`
-      : `<div class="next"><div class="lab">Course complete</div><h3>You have finished every lesson.</h3><p>Five questions a day keep it fresh.</p>${dailyState().state === 'done' ? '' : '<a class="btn" href="#daily">Go to today\'s review</a>'}</div>`;
+          <a class="btn primary" href="#lesson-${go.id}">${left ? (at ? `Continue at ${at}` : 'See your result') : doneCount ? 'Continue' : 'Start learning'}</a></div>`
+      : `<div class="next"><div class="lab">Course complete</div><h2>You have finished every lesson.</h2><p>Five questions a day keep it fresh.</p>${dailyState().state === 'done' ? '' : '<a class="btn primary" href="#daily">Go to today\'s review</a>'}</div>`;
 
     const rev = dailyBox() + (m.missed.length
-      ? `<h3>Exercises you missed</h3><ul class="revlist">${m.missed.slice(0, 5).map(x => { const L = GW.lessons[x.l]; const e = L && L.exercises.find(y => y.id === x.e); return e ? `<li><span>${L.sec ? 'Section ' + L.sec : GW.esc(L.title)}: ${GW.esc(e.name || 'exercise')}</span></li>` : ''; }).join('')}</ul>
+      ? `<h2>Exercises you missed</h2><ul class="revlist">${m.missed.slice(0, 5).map(x => { const L = GW.lessons[x.l]; const e = L && L.exercises.find(y => y.id === x.e); return e ? `<li><span>${L.sec ? 'Section ' + L.sec : GW.esc(L.title)}: ${GW.esc(e.name || 'exercise')}</span></li>` : ''; }).join('')}</ul>
          <p style="margin-top:10px"><a class="btn ghost" href="#review">Practice ${m.missed.length === 1 ? 'it' : 'them'} again</a></p>`
       : '');
 
     const saved = savedNote; savedNote = '';
     app.innerHTML = topBar() + `
       <main class="home">
-        <div class="intro">${saved ? `<p class="saved" role="status">${tick}<span>${saved}</span></p>` : ''}${intro}
-          <div class="cg" role="group" aria-label="The course as a graph: one vertex for each unit, ${doneCount} of ${writtenCount} lessons finished"></div>
-          <p class="cg-cap">${fresh ? `The course: ${C.units.length} units, one vertex each. Your walker starts at unit 1 and moves along as you finish lessons.` : `Each vertex is a unit: its ring fills as you finish its lessons, and it lights up in its own color when the unit is done. Select one to jump to it.`}</p></div>
+        <div class="left">
+          <div class="intro">${saved ? `<p class="saved" role="status">${tick}<span>${saved}</span></p>` : ''}${intro}</div>
+          <div class="plate">
+            <div class="cg" role="group" aria-label="The course map: ${C.units.length} units, ${doneCount} of ${writtenCount} lessons finished"></div>
+            <section class="unit" id="unit" aria-label="The unit chosen on the map"><div class="uh" aria-live="polite"></div><div class="ub"></div><p class="tip">Select a stop on the map to see its lessons.</p></section>
+          </div>
+        </div>
         <aside class="side">
           ${nextCard}
           <div class="box${m.missed.length || doneCount ? '' : ' empty'}">${rev}</div>
-          <div class="box stamps"><h3>Stamps</h3><p>${got ? `${got} of ${C.units.length} collected.` : 'None yet.'} ${got === C.units.length ? 'The whole set: well walked.' : 'Finish every lesson of a unit to collect its stamp.'}</p>
+          <div class="box stamps"><h2>Stamps</h2><p>${got ? `${got} of ${C.units.length} collected.` : 'None yet.'} ${got === C.units.length ? 'The whole set: well walked.' : 'Finish every lesson of a unit to collect its stamp.'}</p>
             <ul aria-label="Your stamps">${unitState.map((u, i) => `<li>${stampSvg(i, u.s === 'done')}<span aria-hidden="true">${C.units[i].n}</span></li>`).join('')}</ul></div>
-          <div class="box how"${fresh ? '' : ' hidden'}><h3>How it works</h3><ul>
+          <div class="box how"${fresh ? '' : ' hidden'}><h2>How it works</h2><ul>
             <li>Each lesson follows one section of the book.</li>
             <li>Wrong answers cost nothing: try again, or ask for a hint.</li>
             <li>A first-try answer with no hints earns 10 points; any other correct answer earns 5.</li>
             <li>Tap "Save and leave" whenever you like: next time, the lesson opens where you stopped.</li>
           </ul></div>
         </aside>
-        <ol class="line" aria-label="Course map">${stations}</ol>
       </main>
       <footer class="foot" id="about">
         <section><h3>About Graphwalk</h3>
@@ -155,9 +152,11 @@
           <p>Source: <a href="https://github.com/KhalidOmer/graphwalk">github.com/KhalidOmer/graphwalk</a></p></section>
       </footer>`;
 
-    // The walker stands on the next stop; with everything finished, at the end of the course.
-    const stand = here ? C.units.findIndex(u => u.n === here) : doneCount ? C.units.length - 1 : 0;
-    courseGraph(app.querySelector('.cg'), unitState, {walker: {at: stand, from: stand, flag: true}});
+    // The walker stands on the next stop; with everything finished, at the end of the course. The card opens on the unit
+    // of the lesson the big button goes on with.
+    const sel = go ? C.units.indexOf(go.unit) : stand;
+    courseGraph(app.querySelector('.cg'), unitState, {walker: {at: stand, from: stand, flag: true}, sel, pick: showUnit});
+    showUnit(sel);
 
     const note = msg => { document.getElementById('ionote').textContent = msg; };
     document.getElementById('export').addEventListener('click', async () => {
@@ -189,56 +188,55 @@
     });
   }
 
-  /* The course drawn as a graph, a strip of triangles like the logo: unit i is joined to units i+1 and i+2.
-     The zigzag i to i+1 is the route; the part already walked is blue. Each unit's ring fills in the unit's color as its
-     lessons are finished, and a finished unit is filled with its color. The next stop has a yellow halo and the walker
-     stands on it. On a phone the strip folds into two rows (units 1-7, then 8-13). */
-  // opts.still: a picture only (no links to the units); opts.grow {i, from}: unit i's ring fills from the share `from`
+  /* The course drawn as a graph: the zigzag from unit i to unit i+1 is the route, and the part already walked is yellow.
+     Each unit's ring fills in the unit's color as its lessons are finished, and a finished unit is filled with its color.
+     The next stop is yellow and the walker stands on it. On a phone the strip folds into two rows (units 1-7, then 8-13). */
+  // opts.still: a picture only; opts.sel, opts.pick(i): the unit chosen at first, and what to do when another is chosen; opts.grow {i, from}: unit i's ring fills from the share `from`
   // (the finish screen); opts.label: the text by the next stop; opts.walker {at, from, cheer}: the walker walks from
   // unit `from` to unit `at` along the route, or with cheer, hops on the spot when the two are the same; with flag,
   // it holds a flag in the color of unit `at` (the home page).
   // The walker stands on the next stop; with every lesson finished, on the last unit.
   /* The course map is drawn as a small town: a street grid, parks, the Pregel river with a bridge where the route
      crosses it (Königsberg), and a landmark by three units: pines (4 Trees), brick houses (9 Planarity), lamps
-     (13 Domination). Dashed footpaths lead from unit 3 to the units whose lessons only build on units 1-3; they are a
-     hint only (every unit stays open as before) and turn from faint to brown once unit 3 is finished. */
+     (13 Domination). A dashed footpath leads from unit 3 to a signpost, with a turn-off to each of the units whose lessons only build on units 1-3; it is a
+     hint only (every unit stays open as before) and turns from faint to brown once unit 3 is finished. */
   const SHORTCUTS = [5, 7, 8, 10, 11, 12];   // units 6, 8, 9, 11, 12, 13
   const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
   const centre = (...q) => [q.reduce((t, p) => t + p[0], 0) / q.length, q.reduce((t, p) => t + p[1], 0) / q.length];
   const pine = ([x, y], s) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s})"><rect x="-1" y="-3" width="2" height="4" fill="#6b4a2e"/><path d="M0 -17 L6 -7 H3.5 L7 -2 H-7 L-3.5 -7 H-6 Z" fill="#2f6b4a"/><path d="M0 -17 L6 -7 H3.5 L7 -2 H0 Z" fill="#23573b"/></g>`;
   const house = ([x, y], s, roof) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s})"><rect x="-7" y="-10" width="14" height="11" fill="#d0603f"/><path d="M-8.5 -9.5 L0 -16 L8.5 -9.5Z" fill="${roof}"/><rect x="-5.1" y="-7" width="3.2" height="3.4" fill="#fbe7c3"/><rect x="1.9" y="-7" width="3.2" height="3.4" fill="#fbe7c3"/><rect x="-1.6" y="-3" width="3.2" height="4" fill="#7a2f1f"/></g>`;
   const lamp = ([x, y], s) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s})"><circle cy="-17" r="8" fill="#ffe27a" opacity=".55"/><rect x="-.9" y="-16" width="1.8" height="17" fill="#24324a"/><path d="M-3.5 -16 H3.5 L2.5 -20 H-2.5Z" fill="#24324a"/><circle cy="-17.5" r="1.8" fill="#ffd23f"/></g>`;
+  const balloon = ([x, y]) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><clipPath id="gw-balloon"><path d="M0 -14 C 11 -14, 13 -1, 3 9 H-3 C -13 -1, -11 -14, 0 -14Z"/></clipPath><g clip-path="url(#gw-balloon)">${['#e2553f', '#f5cf5a', '#2e7d9a', '#4f7d2b', '#7c4392'].map((c, i) => `<rect x="${-13 + i * 5.2}" y="-15" width="5.3" height="26" fill="${c}"/>`).join('')}</g><path d="M-3 9 L-2.5 14 M3 9 L2.5 14" stroke="#8a5a33" stroke-width=".7"/><rect x="-3" y="14" width="6" height="4.5" rx="1" fill="#8a5a33"/></g>`;
   // Under the roads: the ground, parks, the river and its bridges, and the shortcuts.
-  function town(P, W, H, n, k, step, r, narrow, open) {
+  function town(P, W, H, k, step, r, narrow, open, bus) {
     const tri = i => centre(P(i), P(i + 1), P(i + 2));
     let out = `<defs><pattern id="gw-streets" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(14)"><rect class="land" width="26" height="26"/><path class="grid" d="M0 0 H26 M0 0 V26"/></pattern></defs>
       <rect width="${W}" height="${H}" fill="url(#gw-streets)"/>`;
     [0, 9].forEach(i => { const [x, y] = tri(i); out += `<ellipse class="park" cx="${x}" cy="${y}" rx="${step * 0.8}" ry="${r * 1.1}"/>`; });
     // The river runs top to bottom through the middle of the route from unit 6 to unit 7 (and, on a phone, 8 to 9).
     const cross = (narrow ? [5, 7] : [5]).map(i => mid(P(i), P(i + 1))), x0 = cross[0][0];
-    const pts = [[x0 + step * 0.35, -10], ...cross, [x0 - step * 0.45, H + 10]];
+    const xb = narrow ? x0 : x0 + step * 0.35;   // where the footpath crosses the river
+    const pts = [[x0 - step * 0.35, -10], ...cross, ...(narrow ? [] : [[xb, bus]]), [xb + (narrow ? step * 0.35 : 2), H + 10]];
     const d = pts.slice(1).reduce((t, b, j) => { const a = pts[j], m = (a[1] + b[1]) / 2; return `${t} C ${a[0]} ${m} ${b[0]} ${m} ${b[0]} ${b[1]}`; }, `M ${pts[0][0]} ${pts[0][1]}`);
     const w = narrow ? 14 : 18;
-    out += `<path class="bank" d="${d}" stroke-width="${w + 12}"/><path class="river" id="gw-river" d="${d}" stroke-width="${w}"/>
-      <text class="rname" dy="2.8"><textPath href="#gw-river" startOffset="${narrow ? 52 : 27}%" text-anchor="middle">PREGEL RIVER</textPath></text>`;
+    out += `<path class="bank" d="${d}" stroke-width="${w + 12}"/><path class="river" d="${d}" stroke-width="${w}"/>
+      <text class="rname" transform="translate(${narrow ? `${P(6)[0] + 9} ${mid(P(6), P(7))[1]}) rotate(90` : `${xb + 18} ${bus + 23}`})"${narrow ? ' text-anchor="middle"' : ''}>Pregel River</text>
+      <rect class="deck" x="${xb - w / 2 - 7}" y="${bus - 6}" width="${w + 14}" height="12" rx="2"/>`;
     (narrow ? [5, 7] : [5]).forEach(i => { const [a, b] = [P(i), P(i + 1)], [x, y] = mid(a, b), deg = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI, L = w + 16;
       out += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${deg.toFixed(1)})"><rect class="deck" x="${-L / 2}" y="-8" width="${L}" height="16" rx="2"/><path class="rails" d="M${-L / 2} -6.5 H${L / 2} M${-L / 2} 6.5 H${L / 2}"/></g>`; });
-    // The shortcuts: on a phone they leave unit 3 together and split at a signpost; on a laptop each is an arc.
-    const from = P(2), cls = `short${open ? ' open' : ''}`, path = (a, c, b) => `<path class="${cls}" d="M${a[0].toFixed(1)} ${a[1].toFixed(1)} Q${c[0].toFixed(1)} ${c[1].toFixed(1)} ${b[0].toFixed(1)} ${b[1].toFixed(1)}"/>`;
-    if (narrow) {
-      const hub = [from[0], (P(1)[1] + P(k)[1]) / 2];
-      out += path(from, mid(from, hub), hub);
-      SHORTCUTS.forEach(i => { const t = P(i); out += path(hub, [hub[0] * 0.45 + t[0] * 0.55, hub[1] * 0.25 + t[1] * 0.75], t); });
-      out += `<g class="sign${open ? ' open' : ''}" transform="translate(${hub[0]} ${hub[1]})"><circle r="8"/><rect x="-.9" y="-15" width="1.8" height="15"/><path d="M1 -14 H9 L12 -11.5 L9 -9 H1Z M-1 -8 H-9 L-12 -5.5 L-9 -3 H-1Z"/></g>`;
-    } else {
-      let up = 0, down = 0;
-      SHORTCUTS.forEach(i => { const t = P(i), high = t[1] < from[1] + 1, peak = high ? from[1] - r - 6 - 7 * up++ : P(1)[1] + r + 8 + 7 * down++;
-        out += path(from, [(from[0] + t[0]) / 2, (4 * peak - from[1] - t[1]) / 2], t); });
-    }
+    // The shortcuts: down from unit 3 to the signpost, along the footpath, and up or down to each unit.
+    const [hx, hy] = P(2), ends = SHORTCUTS.map(P), xs = ends.map(p => p[0]), x1 = Math.min(hx, ...xs), x2 = Math.max(...xs), q = 9;
+    const ways = [`M${hx} ${hy} V${bus}`, `M${x1 < hx ? x1 + q : hx} ${bus} H${x2 - q}`, ...ends.map(([x, y]) => {
+      const turn = x < hx ? 1 : -1;
+      return Math.abs(x - hx) < 1 ? `M${hx} ${bus} V${y}` : `M${x + turn * q} ${bus} Q${x} ${bus} ${x} ${bus + (y < bus ? -q : q)} V${y}`; })];
+    const cls = open ? ' open' : '';
+    out += ways.map(d => `<path class="way${cls}" d="${d}"/>`).join('') + ways.map(d => `<path class="short${cls}" d="${d}"/>`).join('')
+      + `<g class="sign${cls}" transform="translate(${hx} ${bus})"><circle r="8"/><rect x="-.9" y="-15" width="1.8" height="15"/><path d="M1 -14 H9 L12 -11.5 L9 -9 H1Z M-1 -8 H-9 L-12 -5.5 L-9 -3 H-1Z"/></g>`
+      + balloon([P(0)[0] + (narrow ? 2 : 14), bus - (narrow ? 0 : 20)]);
     return out;
   }
   // Over the roads, under the stops: the landmarks.
-  function townTop(P, n, k, narrow) {
+  function townTop(P, narrow) {
     const s = narrow ? 0.8 : 1, at = (q, dx, dy) => [q[0] + dx * s, q[1] + dy * s];
     const trees = centre(P(3), P(4), P(5)), homes = centre(P(8), P(9), P(10)), lights = centre(P(10), P(11), P(12));
     return [[-14, 4], [0, 0], [14, 4], [-7, 14], [7, 14]].map(([dx, dy]) => pine(at(trees, dx, dy), s)).join('')
@@ -283,44 +281,45 @@
       const W = box.clientWidth;
       if (!W) return;
       const narrow = W < 560, rows = narrow ? 2 : 1, k = Math.ceil(n / rows);
-      const r = narrow ? 15 : 22, dy = narrow ? 50 : 72, px = r + 14, gap = 2 * r + 46;
+      const r = narrow ? 15 : 17, dy = narrow ? 48 : 74, px = r + 14, gap = 84;
       const step = (W - 2 * px) / (k - 1);
       const strip = i => Math.floor(i / k);
       // Room above the top row for the walker, when it stands or walks there.
-      const ws = narrow ? 0.78 : 1.1, top = path.some(i => i < k && i % 2 === 0) ? Math.ceil(10 + 44 * ws) : 32;
+      const ws = narrow ? 0.8 : 0.95, top = path.some(i => i < k && i % 2 === 0) ? Math.ceil(10 + 44 * ws) : 32;
       const P = i => {
         const s = strip(i), j = i - s * k, col = s % 2 ? k - 1 - j : j;
         return [px + col * step, top + r + s * (dy + gap) + (j % 2 ? dy : 0)];
       };
-      const H = top + r + (rows - 1) * (dy + gap) + dy + r + 32;
+      const low = top + r + dy, bus = low + (narrow ? gap / 2 : 57);   // bus: the height of the footpath
+      const H = narrow ? low + gap + dy + r + 32 : bus + 33;
       box.style.height = H + 'px';
       svg.classList.toggle('big', !narrow);
       const st = i => state[i].s;
       const walked = i => st(i) === 'done' && ['done', 'here', 'part'].includes(st(i + 1));
-      let out = town(P, W, H, n, k, step, r, narrow, st(2) === 'done');
+      let out = town(P, W, H, k, step, r, narrow, st(2) === 'done', bus);
       for (let i = 0; i + 1 < n; i++) { const [a, b] = [P(i), P(i + 1)]; out += `<line class="edge" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/><line class="zig${walked(i) ? ' on' : ''}" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`; }
-      out += townTop(P, n, k, narrow);
+      out += townTop(P, narrow);
       C.units.forEach((u, i) => {
-        const [x, y] = P(i), {s, f} = state[i], c = 2 * Math.PI * r;
+        const [x, y] = P(i), {s, f} = state[i], R = r + 5, c = 2 * Math.PI * R;
         const part = s !== 'done' && f > 0 ? `, ${Math.round(100 * f)}% of its lessons finished` : '';
         const grow = opts.grow && opts.grow.i === i, pop = grow && s === 'done';
-        const link = opts.still ? 'aria-hidden="true"' : `tabindex="0" role="link" aria-label="Unit ${u.n}, ${GW.esc(u.title)}, ${word[s]}${part}"`;
+        const link = opts.still ? 'aria-hidden="true"' : `tabindex="0" role="button" aria-controls="unit" aria-pressed="${i === sel}" aria-label="Unit ${u.n}, ${GW.esc(u.title)}, ${word[s]}${part}"`;
         // A unit finished just now: its ring fills all the way round, then it bursts into its color.
-        const arc = part || pop ? `<circle class="arc${grow ? ' grow' : ''}" cx="${x}" cy="${y}" r="${r}" stroke-dasharray="${((pop ? 1 : f) * c).toFixed(1)} ${c.toFixed(1)}"${grow ? ` style="--from:${(opts.grow.from * c).toFixed(1)}px"` : ''} transform="rotate(-90 ${x} ${y})"/>` : '';
-        out += `<g class="u ${s}${pop ? ' pop' : ''}" data-n="${u.n}" style="${unitVars(i)}" ${link}><title>${GW.esc(u.title)}</title>
-          ${s === 'here' ? `<circle class="halo" cx="${x}" cy="${y}" r="${r + 8}"/>` : ''}${pop ? `<circle class="burst" cx="${x}" cy="${y}" r="${r}"/>` : ''}<circle class="b" cx="${x}" cy="${y}" r="${r}"/>
+        const arc = part || pop ? `<circle class="arc${grow ? ' grow' : ''}" cx="${x}" cy="${y}" r="${R}" stroke-dasharray="${((pop ? 1 : f) * c).toFixed(1)} ${c.toFixed(1)}"${grow ? ` style="--from:${(opts.grow.from * c).toFixed(1)}px"` : ''} transform="rotate(-90 ${x} ${y})"/>` : '';
+        out += `<g class="u ${s}${pop ? ' pop' : ''}${i === sel ? ' sel' : ''}" data-n="${u.n}" style="${unitVars(i)}" ${link}><title>${GW.esc(u.title)}</title>
+          ${opts.still ? '' : `<circle class="hit" cx="${x}" cy="${y}" r="22"/><circle class="pick" cx="${x}" cy="${y}" r="${r + 9}"/>`}${s === 'here' || part || pop ? `<circle class="halo" cx="${x}" cy="${y}" r="${R}"/>` : ''}${pop ? `<circle class="burst" cx="${x}" cy="${y}" r="${r}"/>` : ''}<circle class="b" cx="${x}" cy="${y}" r="${r}"/>
           ${arc}<text x="${x}" y="${y + 1}">${u.n}</text></g>`;
       });
       const h = state.findIndex(u => u.s === 'here');
       if (h >= 0) {
         const [x, y] = P(h), below = (h - strip(h) * k) % 2, text = GW.esc(opts.label || 'You are here');
         if (wk && !below) {
-          // The walker stands above this unit, so the label goes beside it.
-          const right = x < W * 0.7;
-          out += `<text class="lab" text-anchor="${right ? 'start' : 'end'}" x="${right ? x + 21 * ws : x - 21 * ws}" y="${y - r - 5 - 18 * ws}">${text}</text>`;
+          // The walker stands above this unit, so the label goes beside it: on its left, away from the flag, where there is room.
+          const right = x < 130;
+          out += `<text class="lab" text-anchor="${right ? 'start' : 'end'}" x="${right ? x + 25 * ws : x - 13 * ws}" y="${y - r - 5 - (strip(h) ? 5 : 18 * ws)}">${text}</text>`;
         } else {
           const anchor = x < W * 0.15 ? 'start' : x > W * 0.85 ? 'end' : 'middle';
-          out += `<text class="lab" text-anchor="${anchor}" x="${anchor === 'start' ? x - r : anchor === 'end' ? x + r : x}" y="${below ? y + r + 26 : y - r - 16}">${text}</text>`;
+          out += `<text class="lab" text-anchor="${anchor}" x="${anchor === 'start' ? x - r : anchor === 'end' ? x + r : x}" y="${below ? y + r + 20 : y - r - 16}">${text}</text>`;
         }
       }
       if (wk) out += GW.walkerSvg(ws, wk.flag ? `<g style="${unitVars(wk.at)}"><line class="pole" x1="10" y1="-12" x2="10" y2="-45"/><path class="flag" d="M10 -45 L23 -40.5 L10 -36 Z"/></g>` : '');
@@ -331,10 +330,15 @@
       if (!t0) { t0 = performance.now(); if (moves) cgFrame = requestAnimationFrame(tick); }
       place(performance.now() - t0);
     };
-    const jump = g => { const li = document.getElementById('unit-' + g.dataset.n); if (li) { li.querySelector('details').open = true; li.scrollIntoView({behavior: calm() ? 'auto' : 'smooth'}); } };
+    let sel = opts.sel;
+    const choose = g => {
+      sel = C.units.findIndex(u => String(u.n) === g.dataset.n);
+      svg.querySelectorAll('.u').forEach(x => { x.classList.toggle('sel', x === g); x.setAttribute('aria-pressed', x === g); });
+      opts.pick(sel);
+    };
     if (!opts.still) {
-      svg.addEventListener('click', e => { const g = e.target.closest('.u'); if (g) jump(g); });
-      svg.addEventListener('keydown', e => { const g = e.target.closest('.u'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); jump(g); } });
+      svg.addEventListener('click', e => { const g = e.target.closest('.u'); if (g) choose(g); });
+      svg.addEventListener('keydown', e => { const g = e.target.closest('.u'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); choose(g); } });
     }
     // Redraw only when the width changes (drawing sets the height), so the finish screen's animation plays once.
     let lastW = 0;
@@ -761,7 +765,7 @@
       wait: 'From tomorrow, five questions a day from the lessons you have finished, so that they stay with you.',
       ready: `${t === 5 ? 'Five questions' : 'A few questions'} from lessons you have finished, so that they stay with you.`,
       started: `${n} of ${t} questions answered.`, done: 'Done for today. Tomorrow there will be new questions.'}[state];
-    return `<h3>Daily review</h3><p>${text}</p>${state === 'ready' || state === 'started' ? `<p><a class="btn primary" href="#daily">${state === 'ready' ? 'Start today\'s review' : 'Continue'}</a></p>` : ''}`;
+    return `<h2>Daily review</h2><p>${text}</p>${state === 'ready' || state === 'started' ? `<p><a class="btn ghost" href="#daily">${state === 'ready' ? 'Start today\'s review' : 'Continue'}</a></p>` : ''}`;
   }
   function daily() {
     document.title = 'Graphwalk daily review';
