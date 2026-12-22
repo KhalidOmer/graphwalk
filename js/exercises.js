@@ -8,7 +8,7 @@ window.GW = window.GW || {};
 
   // Figures that sit above the answer area (view only).
   // When every figure is marked small: true, they share a row (four across on a laptop, two on a phone).
-  // opts.draw (the teaching cards): the figures draw themselves, with buttons below them to pause, to slow down,
+  // opts.draw (the teaching cards): the figures draw themselves, with buttons below them to pause, to change the speed,
   // and to skip or see it again.
   // A figure with draw: false stays still.
   GW.figures = function (el, list, opts = {}) {
@@ -16,15 +16,15 @@ window.GW = window.GW || {};
     const row = h('div', 'gstatus again', '<span aria-live="polite"></span>'), text = row.firstChild, shows = [];
     const link = t => { const b = h('button', 'btn link', t); b.type = 'button'; return b; };
     const hold = link('Pause'), pacer = link(''), again = link('Draw it again');
-    // The figures' own clock, in ms: it runs at half speed when slowed down, and stands still when paused.
-    let slow = slowSaved(), paused = false, at = 0, from = performance.now();
-    const now = () => at + (paused ? 0 : (performance.now() - from) * (slow ? 0.5 : 1));
+    // The figures' own clock, in ms: it runs at the chosen speed, and stands still when paused.
+    let speed = savedSpeed(), paused = false, at = 0, from = performance.now();
+    const now = () => at + (paused ? 0 : (performance.now() - from) * SPEEDS[speed][1]);
     const set = (p, s) => {
-      at = now(); from = performance.now(); paused = p; slow = s;
+      at = now(); from = performance.now(); paused = p; speed = s;
       hold.textContent = p ? 'Continue' : 'Pause';
-      pacer.textContent = s ? 'Normal speed' : 'Slow down';
+      pacer.textContent = 'Speed: ' + SPEEDS[s][0];
     };
-    set(false, slow);
+    set(false, speed);
     hold.style.visibility = 'hidden';
     const gap = Math.min(600, 1800 / list.length);
     let last = -Infinity;
@@ -32,7 +32,7 @@ window.GW = window.GW || {};
       // Figures that start together go one after another, so that a second drawing reads as the next step.
       slot: () => { last = Math.max(now(), last + gap); return last; },
       now,
-      go: () => set(false, slow),
+      go: () => set(false, speed),
       say: s => { text.className = 'say'; text.innerHTML = GW.mi(s); },
       moving: () => {
         const busy = shows.some(s => s.busy());
@@ -61,8 +61,8 @@ window.GW = window.GW || {};
     });
     el.appendChild(wrap);
     if (shows.length && !calm()) {
-      hold.addEventListener('click', () => set(!paused, slow));
-      pacer.addEventListener('click', () => { set(paused, !slow); try { localStorage.setItem(SLOW, slow ? '1' : ''); } catch (e) { /* not saved */ } });
+      hold.addEventListener('click', () => set(!paused, speed));
+      pacer.addEventListener('click', () => { set(paused, (speed + 1) % SPEEDS.length); try { localStorage.setItem(SPEED, speed); } catch (e) { /* not saved */ } });
       again.addEventListener('click', () => { const skip = shows.some(s => s.busy()); last = -Infinity; shows.forEach(s => skip ? s.finish() : s.play()); });
       const ctl = h('div', 'ctl');
       ctl.append(hold, pacer, again);
@@ -72,8 +72,8 @@ window.GW = window.GW || {};
     return wrap;
   };
 
-  const SLOW = 'graphwalk.slow';
-  const slowSaved = () => { try { return !!localStorage.getItem(SLOW); } catch (e) { return false; } };
+  const SPEED = 'graphwalk.speed', SPEEDS = [['normal', 1], ['slow', 0.5], ['slower', 0.25]];
+  const savedSpeed = () => { try { const i = +localStorage.getItem(SPEED); return SPEEDS[i] ? i : 0; } catch (e) { return 0; } };
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Times in ms. vAll, eAll, markAll, tripAll: the most that all vertices, edges, marks or steps of one figure take together.
   const DRAW = {wait: 300, v: 220, vAll: 1300, e: 420, eAll: 3200, mark: 400, markAll: 2600, rest: 450, step: 700, tripAll: 6500, speed: 0.4};
