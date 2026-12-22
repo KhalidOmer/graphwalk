@@ -41,8 +41,7 @@ window.GW = window.GW || {};
      walkerSvg(k): its drawing at k times that size. walkerPose: puts it at (x, y); sw swings the legs and arms, go says it is walking. */
   const limb = (cls, x1, y1, x2, y2) => `<line class="${cls}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
   GW.walkerArt = limb('leg', -2.6, -15, -4, -1.5) + limb('leg', 2.6, -15, 4, -1.5) + limb('arm', -5.5, -26, -10, -17) + limb('arm', 5.5, -26, 10, -17) +
-    `<rect class="shirt" x="-6.5" y="-29" width="13" height="16" rx="4.5"/><circle class="face" cy="-36" r="7.2"/><path class="hair" d="M-7.6 -36.5 A7.6 7.6 0 0 1 7.6 -36.5 Q2 -38.5 0 -41 Q-3 -38 -7.6 -36.5 Z"/>
-    <g class="eyes"><circle cx="-2.6" cy="-35.4" r="1.1"/><circle cx="2.6" cy="-35.4" r="1.1"/></g><path class="smile" d="M-2.6 -32.6 Q0 -30.6 2.6 -32.6"/>`;
+    `<rect class="shirt" x="-5.6" y="-31" width="11.2" height="17" rx="4.4"/><circle class="face" cy="-37" r="5.4"/><path class="hair" d="M-5.7 -37.4 A5.7 5.7 0 0 1 5.7 -37.4 Q1 -40 -5.7 -37.4 Z"/>`;
   GW.walkerSize = VR => VR > 17 ? 1.15 : 0.85;   // in lesson figures, from the vertex radius
   // holds: drawing of something in the walker's right hand, which is at (10, -17).
   GW.walkerSvg = (k, holds = '') => `<g class="walker" aria-hidden="true"><g class="bob"><g transform="scale(${k})">${GW.walkerArt}${holds}</g></g></g>`;
