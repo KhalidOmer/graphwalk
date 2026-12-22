@@ -310,8 +310,9 @@ button{font:inherit;color:inherit}
 .cap{text-align:center;font-size:15px;color:var(--soft);padding:8px}
 .gstatus{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px;color:var(--soft);margin-top:-6px;flex-wrap:wrap}
 .gstatus b{color:var(--ink)}
-/* below a figure that draws itself: what the walker just did (room for two lines on a phone), and the button to see it again */
-.gstatus.again .btn{margin-left:auto}
+/* below a figure that draws itself: what the walker just did (room for two lines on a phone), and the buttons to pause, slow down or see it again */
+.gstatus .ctl{display:flex;gap:18px;margin-left:auto}
+.gstatus .ctl .btn:last-child{min-width:6.2em;text-align:right;justify-content:flex-end}
 .gstatus .say{flex:1 1 260px;color:var(--ink)}
 @media (max-width:560px){.gstatus .say{min-height:3.1em}}
 .gstatus .warn{flex-basis:100%;color:var(--red);font-size:15px}

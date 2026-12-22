@@ -8,19 +8,37 @@ window.GW = window.GW || {};
 
   // Figures that sit above the answer area (view only).
   // When every figure is marked small: true, they share a row (four across on a laptop, two on a phone).
-  // opts.draw (the teaching cards): the figures draw themselves, with one button below them to skip or to see it again.
+  // opts.draw (the teaching cards): the figures draw themselves, with buttons below them to pause, to slow down,
+  // and to skip or see it again.
   // A figure with draw: false stays still.
   GW.figures = function (el, list, opts = {}) {
     const wrap = h('div', 'figs' + (list.length && list.every(f => f.small) ? ' small' : ''));
     const row = h('div', 'gstatus again', '<span aria-live="polite"></span>'), text = row.firstChild, shows = [];
-    const again = h('button', 'btn link', 'Draw it again');
+    const link = t => { const b = h('button', 'btn link', t); b.type = 'button'; return b; };
+    const hold = link('Pause'), pacer = link(''), again = link('Draw it again');
+    // The figures' own clock, in ms: it runs at half speed when slowed down, and stands still when paused.
+    let slow = slowSaved(), paused = false, at = 0, from = performance.now();
+    const now = () => at + (paused ? 0 : (performance.now() - from) * (slow ? 0.5 : 1));
+    const set = (p, s) => {
+      at = now(); from = performance.now(); paused = p; slow = s;
+      hold.textContent = p ? 'Continue' : 'Pause';
+      pacer.textContent = s ? 'Normal speed' : 'Slow down';
+    };
+    set(false, slow);
+    hold.style.visibility = 'hidden';
     const gap = Math.min(600, 1800 / list.length);
     let last = -Infinity;
     const how = opts.draw && {
       // Figures that start together go one after another, so that a second drawing reads as the next step.
-      slot: () => { const now = performance.now(); last = Math.max(now, last + gap); return last; },
+      slot: () => { last = Math.max(now(), last + gap); return last; },
+      now,
+      go: () => set(false, slow),
       say: s => { text.className = 'say'; text.innerHTML = GW.mi(s); },
-      moving: () => { again.textContent = shows.some(s => s.busy()) ? 'Skip' : 'Draw it again'; }
+      moving: () => {
+        const busy = shows.some(s => s.busy());
+        again.textContent = busy ? 'Skip' : 'Draw it again';
+        hold.style.visibility = busy ? '' : 'hidden';      // keeps its place, so the other buttons do not move
+      }
     };
     list.forEach(f => {
       const cell = h('div');
@@ -43,14 +61,19 @@ window.GW = window.GW || {};
     });
     el.appendChild(wrap);
     if (shows.length && !calm()) {
-      again.type = 'button';
+      hold.addEventListener('click', () => set(!paused, slow));
+      pacer.addEventListener('click', () => { set(paused, !slow); try { localStorage.setItem(SLOW, slow ? '1' : ''); } catch (e) { /* not saved */ } });
       again.addEventListener('click', () => { const skip = shows.some(s => s.busy()); last = -Infinity; shows.forEach(s => skip ? s.finish() : s.play()); });
-      row.appendChild(again);
+      const ctl = h('div', 'ctl');
+      ctl.append(hold, pacer, again);
+      row.appendChild(ctl);
     }
     if (shows.length && (!calm() || text.className)) el.appendChild(row);
     return wrap;
   };
 
+  const SLOW = 'graphwalk.slow';
+  const slowSaved = () => { try { return !!localStorage.getItem(SLOW); } catch (e) { return false; } };
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Times in ms. vAll, eAll, markAll, tripAll: the most that all vertices, edges, marks or steps of one figure take together.
   const DRAW = {wait: 300, v: 220, vAll: 1300, e: 420, eAll: 3200, mark: 400, markAll: 2600, rest: 450, step: 700, tripAll: 6500, speed: 0.4};
@@ -61,7 +84,7 @@ window.GW = window.GW || {};
   function timeline(box, paint, how) {
     let t0 = null, raf = 0, busy = false;      // t0: when it started (null: not yet, -Infinity: shown complete)
     const T = {
-      t: () => t0 == null ? 0 : performance.now() - t0,
+      t: () => t0 == null ? 0 : how.now() - t0,
       busy: () => busy,
       run() {
         cancelAnimationFrame(raf);
@@ -72,8 +95,8 @@ window.GW = window.GW || {};
         };
         tick();
       },
-      play() { t0 = calm() ? -Infinity : how.slot(); T.run(); },
-      finish() { t0 = -Infinity; T.run(); },
+      play() { how.go(); t0 = calm() ? -Infinity : how.slot(); T.run(); },
+      finish() { how.go(); t0 = -Infinity; T.run(); },
       watch(start) {
         if (calm()) { start(); return; }
         const seen = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { seen.disconnect(); if (t0 == null) start(); } }, {threshold: 0.4});
@@ -189,7 +212,7 @@ window.GW = window.GW || {};
       return t < end || (!!man && on < 1) || (!!go && go.busy);
     }
 
-    const since = () => { const s = calm() ? -Infinity : performance.now(); return () => performance.now() - s; };
+    const since = () => { const s = calm() ? -Infinity : how.now(); return () => how.now() - s; };
     const play = () => {
       const path = w && [w.at, ...(w.path || [])].map(String);
       if (w) trip = {path, keys: route(path), clock: () => T.t() - parts.end - DRAW.rest, stuck: w.stuck};
