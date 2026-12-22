@@ -501,7 +501,6 @@
       stepEl.textContent = `Idea ${k} of ${nIdeas}`;
       stage.innerHTML = `<h2>${GW.mi(s.idea.title)}</h2>`;
       ideaBody(stage, s.idea, true);
-      stage.insertAdjacentHTML('beforeend', `<div class="dots" aria-hidden="true">${Array.from({length: nIdeas}, (_, j) => `<i class="${j === k - 1 ? 'on' : ''}"></i>`).join('')}</div>`);
       if (i > 0) acts.appendChild(btn('Back', 'ghost', () => go(i - 1)));
       const firstEx = steps.findIndex(x => x.kind === 'ex');
       if (k < nIdeas && firstEx > 0) acts.appendChild(btn('Skip to practice', 'link', () => go(firstEx)));
