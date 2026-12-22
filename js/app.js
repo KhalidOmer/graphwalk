@@ -117,7 +117,7 @@
           <div class="intro">${saved ? `<p class="saved" role="status">${tick}<span>${saved}</span></p>` : ''}${intro}</div>
           <div class="plate">
             <div class="cg" role="group" aria-label="The course map: ${C.units.length} units, ${doneCount} of ${writtenCount} lessons finished"></div>
-            <section class="unit" id="unit" aria-label="The unit chosen on the map"><div class="uh" aria-live="polite"></div><div class="ub"></div><p class="tip">Select a stop on the map to see its lessons.</p></section>
+            <section class="unit" id="unit" aria-label="The unit chosen on the map"><p class="tip">Select a stop on the map to see its lessons.</p><div class="uh" aria-live="polite"></div><div class="ub"></div></section>
           </div>
         </div>
         <aside class="side">
