@@ -79,7 +79,7 @@
         ? `<p class="kick" style="${unitVars(C.units.indexOf(nxt.unit))}">Unit ${nxt.unit.n} of ${C.units.length}</p><h1>${GW.esc(nxt.unit.title)}</h1><p>${lessonsLine}.</p>`
         : `<h1>You have walked the whole course</h1><p>${lessonsLine}. The daily review keeps it fresh.</p>`;
 
-    // The card under the map: one unit, how much of it is finished, and its lessons.
+    // The card under the map: one unit, how much of it is finished, its lessons, and what you can do after it.
     const stand = here ? C.units.findIndex(u => u.n === here) : doneCount ? C.units.length - 1 : 0;
     const showUnit = i => {
       const u = C.units[i], ls = u.lessons || [], {d, t} = unitState[i], secs = ls.filter(l => core(l) && l.sec).map(l => l.sec);
@@ -95,7 +95,9 @@
       card.style.cssText = unitVars(i);
       card.querySelector('.uh').innerHTML = `<span class="n" aria-hidden="true">${u.n}</span><div><h2><span class="sr">Unit ${u.n}: </span>${GW.esc(u.title)}</h2><p>${t && d === t ? `All ${t} lessons finished` : `${d} of ${t} ${t === 1 ? 'lesson' : 'lessons'} finished`}</p></div>`;
       card.querySelector('.ub').innerHTML = `<div class="ubar" aria-hidden="true"><i style="width:${t ? 100 * d / t : 0}%"></i></div>
-        <p class="ref">Chapter ${u.n}${range}. ${GW.esc(u.about)}</p><ul>${lessons}</ul>`;
+        <p class="ref">Chapter ${u.n}${range}</p>
+        <div class="uc"><section class="can"><h3>${t && d === t ? 'Now you can' : 'After this unit, you can'}</h3><ul>${u.can.map(x => `<li>${GW.esc(x)}</li>`).join('')}</ul></section>
+          <section><h3>Lessons</h3><ul class="ls">${lessons}</ul></section></div>`;
     };
 
     const GL = go && GW.lessons[go.id], at = left && placeName(GL, left);
@@ -117,7 +119,7 @@
           <div class="intro">${saved ? `<p class="saved" role="status">${tick}<span>${saved}</span></p>` : ''}${intro}</div>
           <div class="plate">
             <div class="cg" role="group" aria-label="The course map: ${C.units.length} units, ${doneCount} of ${writtenCount} lessons finished"></div>
-            <section class="unit" id="unit" aria-label="The unit chosen on the map"><p class="tip">Select a stop on the map to see its lessons.</p><div class="uh" aria-live="polite"></div><div class="ub"></div></section>
+            <section class="unit" id="unit" aria-label="The unit chosen on the map"><p class="tip">Select a stop on the map to see its lessons and what you will learn.</p><div class="uh" aria-live="polite"></div><div class="ub"></div></section>
           </div>
         </div>
         <aside class="side">

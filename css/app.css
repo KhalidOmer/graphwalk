@@ -101,8 +101,13 @@ button{font:inherit;color:inherit}
 .ubar i{display:block;height:100%;border-radius:5px;background:var(--u)}
 .unit .ref,.unit .tip{font-size:15px;color:var(--soft);margin:0}
 .unit .tip{font-size:14px;margin-bottom:18px}
-.unit ul{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:34px}
-.unit li>*{display:flex;align-items:center;gap:11px;min-height:46px;padding:5px 0;border-top:1px solid var(--hair);font-size:16px;line-height:1.25;color:var(--ink);text-decoration:none}
+.uc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 40px;margin-top:16px}
+.uc .can{order:1}
+.uc h3{font:700 25px/1.1 Caveat,var(--title);margin:0 0 8px}
+.unit ul{list-style:none;margin:0;padding:0}
+.can li{position:relative;padding:5px 0 5px 20px;font-size:16px;line-height:1.4;text-wrap:pretty}
+.can li::before{content:'';position:absolute;left:2px;top:13px;width:8px;height:8px;border-radius:50%;background:var(--u)}
+.ls li>*{display:flex;align-items:center;gap:11px;min-height:46px;padding:5px 0;border-top:1px solid var(--hair);font-size:16px;line-height:1.25;color:var(--ink);text-decoration:none}
 .unit li i{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--ahead);background:var(--vfill)}
 .unit li .s{flex:none;margin-left:auto;font-size:14px;color:var(--soft);white-space:nowrap}
 .unit a:hover .t{text-decoration:underline}
@@ -505,7 +510,8 @@ svg .vh:focus-visible{stroke:var(--sun);stroke-width:4}
   .cg{height:290px}
   .cg .u text{font-size:19px}
   .cg .rname{font-size:15px}
-  .unit ul{grid-template-columns:minmax(0,1fr)}
+  .uc{grid-template-columns:minmax(0,1fr)}
+  .uc .can{order:0}
   .cg .lab{font-size:19px}
   .top{gap:0}
   .top .chip{padding:0 7px}
